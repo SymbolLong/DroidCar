@@ -1,11 +1,12 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - 'v[0-9]*'
-      - '[0-9]*'
   workflow_dispatch:
+    inputs:
+      create_release:
+        description: '同时创建并发布 GitHub Release（默认仅编译产物，不发布）'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -150,7 +151,7 @@ jobs:
           path: '*.apk'
 
   create-release:
-    if: github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch' && inputs.create_release == true
     needs: [build-mac, build-android]
     runs-on: ubuntu-latest
     steps:
@@ -168,6 +169,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: "v${{ steps.version.outputs.version }}"
           name: "安航 DroidCar v${{ steps.version.outputs.version }}"
           body: |
             ## 安航 (DroidCar) v${{ steps.version.outputs.version }}
