@@ -133,11 +133,11 @@ class StreamClient(
                 val dest =
                     LanAddressPolicy.resolveAllowedAddress(host)
                         ?: throw IOException("仅允许连接局域网私有 IP 或 127.0.0.1（已拒绝：$host）")
-                socket =
-                    Socket().apply {
-                        tcpNoDelay = true
-                        connect(java.net.InetSocketAddress(dest, port), HostFallback.FULL_TIMEOUT_MS)
-                    }
+                val targetPort = this@StreamClient.port
+                val sock = Socket()
+                sock.tcpNoDelay = true
+                sock.connect(java.net.InetSocketAddress(dest, targetPort), HostFallback.FULL_TIMEOUT_MS)
+                socket = sock
                 inputStream = DataInputStream(java.io.BufferedInputStream(socket?.getInputStream(), 65536))
                 outputStream = java.io.DataOutputStream(socket?.getOutputStream())
                 streamCodecIsHevc = true
