@@ -72,7 +72,7 @@ struct VisualEffectBlur: NSViewRepresentable {
 
 /// The pages of the settings window, in sidebar order.
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case overview, display, audio, connection, general, about
+    case overview, display, connection, general, about
 
     var id: String { rawValue }
 
@@ -80,7 +80,6 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return "概览"
         case .display: return "显示"
-        case .audio: return "音频"
         case .connection: return "连接"
         case .general: return "通用"
         case .about: return "关于"
@@ -91,7 +90,6 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return "house"
         case .display: return "display"
-        case .audio: return "speaker.wave.2"
         case .connection: return "network"
         case .general: return "gearshape"
         case .about: return "info.circle"
@@ -330,7 +328,6 @@ struct SettingsView: View {
         switch pane {
         case .overview: overviewPane
         case .display: displayPane
-        case .audio: audioPane
         case .connection: connectionPane
         case .general: generalPane
         case .about: AboutContent()
@@ -972,31 +969,6 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private var audioPane: some View {
-        FrostedGroupBox(title: "音频", icon: "speaker.wave.2") {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("音频传输至平板")
-                            .font(.system(size: 12, weight: .medium))
-                        Text("将 Mac 声音同步播放至平板扬声器。")
-                            .font(.system(size: 10))
-                            .foregroundColor(.secondary)
-                    }
-                    Spacer()
-                    Toggle("", isOn: .constant(false))
-                        .labelsHidden()
-                        .disabled(true)
-                }
-                Text("当前纯局域网版本暂未启用音频转发。")
-                    .font(.system(size: 10))
-                    .foregroundColor(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    @ViewBuilder
     private var connectionPane: some View {
         // Network Settings (port — applies to both modes; listener binds on it)
         FrostedGroupBox(title: "网络设置", icon: "network") {
@@ -1229,48 +1201,6 @@ struct LanBadge: View {
     }
 }
 
-/// The native segmented control with equal segments filling whatever width it
-/// is given. Segments from `enabledCount` on are shown disabled.
-struct WideSegmentedControl: NSViewRepresentable {
-    let labels: [String]
-    @Binding var selectedIndex: Int
-    var enabledCount: Int?
-
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
-
-    func makeNSView(context: Context) -> NSSegmentedControl {
-        let control = NSSegmentedControl(labels: labels, trackingMode: .selectOne,
-                                         target: context.coordinator, action: #selector(Coordinator.changed(_:)))
-        control.segmentDistribution = .fillEqually
-        control.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        control.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        control.selectedSegment = selectedIndex
-        for segment in labels.indices {
-            control.setEnabled(segment < (enabledCount ?? labels.count), forSegment: segment)
-        }
-        return control
-    }
-
-    func updateNSView(_ control: NSSegmentedControl, context: Context) {
-        context.coordinator.parent = self
-        if control.selectedSegment != selectedIndex {
-            control.selectedSegment = selectedIndex
-        }
-    }
-
-    final class Coordinator: NSObject {
-        var parent: WideSegmentedControl
-
-        init(_ parent: WideSegmentedControl) {
-            self.parent = parent
-        }
-
-        @objc func changed(_ sender: NSSegmentedControl) {
-            parent.selectedIndex = sender.selectedSegment
-        }
-    }
-}
-
 /// USB | Wi‑Fi for the display. The highlight slides between the two.
 struct ConnectionModePicker: View {
     let selection: ConnectionMode
@@ -1389,11 +1319,12 @@ struct AboutContent: View {
             }
             .frostedCard()
 
-            FrostedGroupBox(title: "纯局域网安全说明", icon: "lock.shield") {
+            FrostedGroupBox(title: "三无承诺与纯局域网安全", icon: "lock.shield") {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("• 本软件不内置自动更新、不包含遥测统计，不会主动发起任何外网连接。")
-                    Text("• 仅允许 RFC 1918 私有局域网 IP 与本机 USB 回环连接，自动静默拒绝 VPN 与公网来源。")
-                    Text("• 如需获取新版本，请通过浏览器手动访问 GitHub Releases 下载更新：")
+                    Text("• 无广告 · 无特权 · 无收费：完全开源免费（MIT），所有功能无分级无解锁限制。")
+                    Text("• 零外网访问：不内置自动更新、不含遥测统计，不会主动发起任何外网连接。")
+                    Text("• 防外网识别：仅放行 RFC 1918 私有局域网 IP 与 USB 回环，静默拒绝 VPN 与公网来源。")
+                    Text("• 手动更新：如需新版本请通过浏览器手动访问 GitHub Releases 下载：")
                     Text(AppInfo.githubRepoText)
                         .font(.system(size: 11, design: .monospaced))
                         .textSelection(.enabled)

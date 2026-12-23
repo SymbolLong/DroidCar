@@ -1,6 +1,6 @@
-# Contributing to Side Screen
+# Contributing to DroidCar (安航)
 
-Thank you for your interest in contributing to Side Screen! This document provides guidelines and information for contributors.
+Thank you for your interest in contributing to DroidCar (安航)! This document provides guidelines and information for contributors.
 
 ## Table of Contents
 
@@ -72,29 +72,26 @@ The simplest way to help - star the repo to help others discover it!
 
 ```bash
 # Clone the repository
-git clone https://github.com/tranvuongquocdat/SideScreen.git
-cd SideScreen
+git clone https://github.com/SymbolLong/DroidCar.git
+cd DroidCar
 
 # Build macOS app
-cd MacHost
-swift build
+./scripts/build_mac.sh
 
 # Build Android app
-cd ../AndroidClient
-./gradlew assembleDebug
+./scripts/build_android.sh
 ```
 
 ### Project Structure
 
 ```
-SideScreen/
+DroidCar/
 ├── MacHost/                 # macOS Swift application
 │   └── Sources/             # Swift source files
 ├── AndroidClient/           # Android Kotlin application
 │   └── app/src/main/        # Kotlin source files
 ├── scripts/                 # Build and install scripts
-├── resources/               # Assets (logos, screenshots)
-└── website/                 # Landing page
+└── resources/               # Assets (logos, screenshots)
 ```
 
 ---
@@ -221,4 +218,4 @@ If you have questions about contributing, feel free to:
 - Open a discussion on GitHub
 - Ask in an issue with the `question` label
 
-Thank you for contributing to Side Screen!
+Thank you for contributing to DroidCar (安航)!

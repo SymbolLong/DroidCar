@@ -2,7 +2,15 @@
 
 > **安卓版随航** — 将 Android 平板或手机变为 macOS 的纯局域网独立副屏。
 
-本项目基于 [SideScreen v1.3.0 (MIT)](https://github.com/tranvuongquocdat/SideScreen/tree/1.3.0)（提交 `1b956ec`）进行汉化与纯局域网安全改造，完整保留 MIT 开源协议及原作者版权声明。
+本项目基于 [SideScreen v1.3.0 (MIT)](https://github.com/tranvuongquocdat/SideScreen/tree/1.3.0)（提交 `1b956ec`）进行中文汉化与纯局域网安全改造，完整保留 MIT 开源协议及原作者版权声明。
+
+---
+
+## 三无保证
+
+- **无广告**：无开屏/横幅广告、无评分弹窗、无外链推广、无任何广告或统计 SDK。
+- **无特权**：无账号、无登录、无 Pro/VIP 分级或付费功能锁，所有已实现能力全部开放。
+- **无收费**：软件完全免费、源码按 MIT 协议开放；更新全部通过 GitHub Releases 手动下载。
 
 ---
 
@@ -10,8 +18,8 @@
 
 - **全中文界面**：Mac 主机端与 Android 接收端均已完成汉化（通用技术参数如 `FPS`、`Mbps`、`HiDPI`、`USB`、`Wi-Fi` 保持直觉表达）。
 - **严格纯局域网，零外网访问 / 零外网暴露**：
-  - **无外网通信**：彻底移除 Sparkle 自动更新、Google Play 更新/评分、Google ML Kit 遥测组件及外链跳转；移除 Mac 端 `1.1.1.1` 公网探测；Android 端所有连接直接构造数字 IPv4，不发外部 DNS 请求。
-  - **防外网识别与跨网暴露**：Mac 端仅监听并放行 **RFC 1918 私有局域网 IPv4**（`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`）与 USB 回环（`127.0.0.1`），静默丢弃 VPN 隧道（`utun`/`ipsec`/`ppp`/`tun`/`tap`）及公网来源，不返回任何协议字节。
+  - **无外网通信**：彻底移除 Sparkle 自动更新、Google Play 更新/评分、Google ML Kit 遥测组件及应用内外链跳转；移除 Mac 端 `1.1.1.1` 公网探测；Android 端所有连接直接由数字构造 IPv4，绝不发外部 DNS 请求。
+  - **防外网识别与跨网暴露**：Mac 端仅放行 **RFC 1918 私有局域网 IPv4**（`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`）与 USB 回环（`127.0.0.1`），静默丢弃 VPN 隧道（`utun`/`ipsec`/`ppp`/`tun`/`tap`）及公网来源，不返回任何协议字节。
   - **无外网离线直连**：Android 端移除 `NET_CAPABILITY_INTERNET` 路由限制，平板连接无互联网的纯内网 Wi-Fi 也可完成扫码/输码配对、显示与重连。
   - **纯离线开源扫码**：使用 CameraX + 开源 [ZXing](https://github.com/zxing/zxing) 替换 Google ML Kit，零 Google 服务依赖。
 - **独立应用标识**：包名 / Bundle ID 为 `com.zhangsl.droidcar`，可与原版 Side Screen 同机共存、独立配置。
@@ -60,7 +68,17 @@ cd MacHost && swift test
 
 ---
 
+## 自愿赞赏与支持维护
+
+安航（DroidCar）坚持免费开源（MIT），不设任何收费功能或特权限制。如果本项目的汉化、纯局域网改造与持续维护帮到了你，欢迎点个 **Star** 或自愿赞助一杯咖啡（完全自愿，不影响任何功能使用）：
+
+- GitHub Sponsors：[@SymbolLong](https://github.com/sponsors/SymbolLong)
+<!-- 如需添加微信/支付宝赞赏码，可将图片放入 resources/donate/ 后在此处引用 -->
+
+---
+
 ## 致谢与开源协议
 
 - 开源协议：**MIT License**，详见 [LICENSE](./LICENSE)。
+- 隐私说明：详见 [PRIVACY_POLICY.md](./PRIVACY_POLICY.md)。
 - 上游项目：[SideScreen](https://github.com/tranvuongquocdat/SideScreen) v1.3.0 (MIT)，原作者 Tran Vuong Quoc Dat。

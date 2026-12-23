@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a bug to help us improve Side Screen
+about: 反馈安航 (DroidCar) 的问题，帮助我们改进
 title: '[Bug] '
 labels: bug
 assignees: ''
@@ -13,18 +13,18 @@ A clear and concise description of the bug.
 ## Environment
 
 **macOS Host:**
-- macOS Version: [e.g., 14.2 Sonoma]
-- Mac Model: [e.g., MacBook Pro M3]
-- Side Screen Version: [e.g., 1.0.0]
+- macOS Version: [e.g., 15.0 Sequoia]
+- Mac Model: [e.g., MacBook Pro M1 / Mac mini M4]
+- DroidCar Version: [e.g., 1.3.0]
 
 **Android Client:**
 - Android Version: [e.g., Android 14]
 - Device Model: [e.g., Samsung Galaxy Tab S9]
-- Side Screen Version: [e.g., 1.0.0]
+- DroidCar Version: [e.g., 1.3.0]
 
 **Connection:**
-- USB Cable: [e.g., USB-C to USB-C]
-- Cable Quality: [e.g., Original Samsung cable]
+- Mode: [Wireless LAN / USB]
+- Network / Cable: [e.g., 5GHz 局域网无外网 / USB-C]
 
 ## Steps to Reproduce
 

@@ -1,48 +1,32 @@
-# Side Screen — Privacy Policy
+# 安航 (DroidCar) — 隐私与安全说明
 
-_Last updated: 2026-11-23_
+_最后更新：2026-12-23_
 
-Side Screen ("the app") turns an Android tablet or phone into a second display for a Mac. This policy describes what the Android app does with your data.
+安航（DroidCar）是一款纯局域网运行的开源副屏工具，将 Android 平板或手机作为 macOS 的独立扩展显示器。
 
-## Summary
+## 核心承诺
 
-**Side Screen does not collect, store, or transmit any personal data to the developer or to any third party.** There are no accounts, no analytics, no advertising SDKs, and no crash-reporting services.
+- **无广告 · 无特权 · 无收费**：本项目按 MIT 协议完全开源免费，无账号体系、无功能分级、无广告 SDK。
+- **零外网访问**：Mac 端与 Android 端均不内置自动更新、不包含遥测或崩溃上报，不会主动向任何公网服务器发送数据，也不会触发外部 DNS 查询。
+- **防外网识别**：Mac 端仅接受 RFC 1918 私有局域网 IPv4（`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`）与 USB 回环（`127.0.0.1` / `::1`）的入站连接，自动静默丢弃 VPN 与公网来源。
 
-## Data the app handles on your device
+## 设备本地处理的数据
 
-- **Screen content from your Mac.** Video frames are streamed from the Side Screen Mac host to the app over USB or your local Wi-Fi network, decoded, and shown on screen. Frames are never written to storage and never leave your local network.
-- **Touch and stylus input.** Taps, gestures and stylus events on the tablet are sent back to your Mac so you can control it. They are not stored.
-- **Pairing information (wireless mode).** When you pair with a Mac over Wi-Fi, the app stores the Mac's local network address and a pairing key on the device so it can reconnect automatically. This data stays on your device and can be removed by forgetting the host in the app or uninstalling the app.
-- **Preferences.** Settings such as resolution, orientation and connection mode are stored locally on the device.
-- **Device identifier (sent to your Mac only).** The app generates a random identifier the first time it runs and sends it, with the device's name, to the Side Screen Mac host when connecting, so the Mac can bring back that tablet's own settings. It is not derived from any hardware serial, never leaves your USB cable or local network, and is reset by clearing the app's data or reinstalling.
+- **屏幕视频流**：由 Mac 主机通过 USB 隧道或局域网 TCP 传输到 Android 设备实时解码显示，不写入磁盘，不离开您的局域网。
+- **触控输入**：开启触控时，平板上的点击与手势仅实时发送给当前配对的 Mac，不做任何持久化存储。
+- **配对与偏好设置**：无线配对的局域网 IP、端口、随机令牌与分辨率/方向等配置仅保存在您自己的 Mac 与 Android 本地存储中，可随时清除或卸载删除。
 
-## Permissions
+## 权限用途说明
 
-| Permission | Why it is needed |
-|---|---|
-| Camera | Only used to scan the pairing QR code shown on the Mac in wireless mode. No photos or video are captured or stored. |
-| Internet / Network state | Required to communicate with the Mac host over your local network. The app does not connect to any internet server. |
-| Wake lock | Keeps the screen on while it is being used as a display. |
+| 平台 | 权限 | 用途 |
+|---|---|---|
+| macOS | 屏幕录制 | 采集虚拟扩展屏画面以推流至平板 |
+| macOS | 本地网络 | 允许同一局域网内的 Android 设备连接本机 |
+| macOS | 辅助功能（可选） | 仅在需要平板触控操作 Mac 时使用，可随时关闭 |
+| Android | 相机（可选） | 仅用于离线扫描 Mac 配对二维码（基于纯本地开源 ZXing，不拍照、不上传） |
+| Android | 网络 / 网络状态 | Android 系统将局域网 Socket 归在网络权限下；应用层严格限制仅连私有局域网 IP 与 `127.0.0.1` |
+| Android | 保持屏幕唤醒 | 投屏期间防止平板熄屏 |
 
-## Third parties
+## 联系与反馈
 
-The app does not share data with third parties. It contains no analytics, advertising or tracking libraries. The ML Kit barcode-scanning library used for QR scanning runs entirely on the device.
-
-## SideScreen Pro (Mac app)
-
-SideScreen Pro is a separate, paid Mac app. The Android app and the free Mac app work as described above. SideScreen Pro contacts the internet in two cases:
-
-- **License key.** When you enter your key, and about once a day after that, the app sends the key, an anonymous ID for your Mac (a one-way hash; the hardware ID itself never leaves the Mac), and your Mac's name and model to Polar (polar.sh), which sells SideScreen Pro and keeps the license keys. The name is what you see when you manage the Macs your key is used on. Purchases are handled by Polar under its own privacy policy.
-- **Feedback.** Only when you press Send under About → Feedback: your note, your email address if you typed one, the app and macOS version, your Mac's model and, if you leave it ticked, the last lines of the app's log, which can include device names and addresses on your local network. The box shows exactly what will be sent. It reaches the developer as an email, relayed by Cloudflare, and is not stored anywhere else.
-
-## Children
-
-The app is not directed at children and does not knowingly collect any data from anyone.
-
-## Changes
-
-If this policy changes, the updated version will be published at the same URL and the date above will be revised.
-
-## Contact
-
-Questions about this policy: open an issue at https://github.com/tranvuongquocdat/SideScreen/issues or write to support@sidescreen.dev.
+如有任何隐私或安全疑问，请在 [GitHub Issues](https://github.com/SymbolLong/DroidCar/issues) 提交反馈。

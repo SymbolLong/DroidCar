@@ -1,6 +1,6 @@
 ---
 name: Feature Request
-about: Suggest an idea for Side Screen
+about: 为安航 (DroidCar) 提交功能建议
 title: '[Feature] '
 labels: enhancement
 assignees: ''
