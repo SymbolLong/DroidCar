@@ -12,7 +12,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Display Settings"
+        android:text="@string/display_settings_title"
         android:textColor="#FFFFFF"
         android:textSize="24sp"
         android:textStyle="bold"
@@ -34,14 +34,14 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Show Stats Overlay"
+                android:text="@string/setting_show_stats"
                 android:textColor="#FFFFFF"
                 android:textSize="16sp"
                 android:textStyle="bold" />
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Display FPS, bitrate, and resolution"
+                android:text="@string/setting_show_stats_desc"
                 android:textColor="#AAAAAA"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -59,7 +59,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Overlay Opacity"
+        android:text="@string/setting_overlay_opacity"
         android:textColor="#FFFFFF"
         android:textSize="16sp"
         android:textStyle="bold"
@@ -108,7 +108,7 @@
         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
         android:layout_width="match_parent"
         android:layout_height="48dp"
-        android:text="Reset Overlay Position"
+        android:text="@string/action_reset_overlay"
         android:textColor="#FFFFFF"
         app:strokeColor="#FFFFFF"
         app:strokeWidth="1dp"
@@ -120,7 +120,7 @@
         android:id="@+id/closeButton"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:text="DONE"
+        android:text="@string/action_done"
         android:textSize="16sp"
         android:textStyle="bold"
         app:cornerRadius="14dp"

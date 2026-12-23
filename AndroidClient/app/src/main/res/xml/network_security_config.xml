@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Disallow all cleartext HTTP traffic; DroidCar communicates solely over
+         raw LAN TCP sockets validated by LanAddressPolicy. -->
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

@@ -11,14 +11,14 @@ class PairingAltHostsTest {
         assertEquals(emptyList<String>(), PairingURL.parseAltHosts("", lan))
     }
 
-    @Test fun extraAddressesAreKeptInOrder() {
-        assertEquals(listOf("100.79.145.96", "10.8.0.2"), PairingURL.parseAltHosts("100.79.145.96,10.8.0.2", lan))
+    @Test fun onlyPrivateLanAddressesAreKeptInOrder() {
+        assertEquals(listOf("10.8.0.2"), PairingURL.parseAltHosts("100.79.145.96,10.8.0.2,8.8.8.8", lan))
     }
 
-    @Test fun repeatsThePrimaryAndJunkAreDropped() {
+    @Test fun repeatsThePrimaryAndNonLanJunkAreDropped() {
         assertEquals(
-            listOf("100.79.145.96"),
-            PairingURL.parseAltHosts(" 100.79.145.96 ,$lan,100.79.145.96,,evil host,a/b", lan),
+            listOf("192.168.1.50"),
+            PairingURL.parseAltHosts(" 192.168.1.50 ,$lan,192.168.1.50,100.79.145.96,evil host,a/b", lan),
         )
     }
 

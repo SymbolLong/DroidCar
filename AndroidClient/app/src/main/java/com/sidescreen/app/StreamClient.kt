@@ -130,9 +130,13 @@ class StreamClient(
     suspend fun connect() =
         withContext(Dispatchers.IO) {
             try {
+                val dest =
+                    LanAddressPolicy.resolveAllowedAddress(host)
+                        ?: throw IOException("仅允许连接局域网私有 IP 或 127.0.0.1（已拒绝：$host）")
                 socket =
-                    Socket(host, port).apply {
+                    Socket().apply {
                         tcpNoDelay = true
+                        connect(java.net.InetSocketAddress(dest, port), HostFallback.FULL_TIMEOUT_MS)
                     }
                 inputStream = DataInputStream(java.io.BufferedInputStream(socket?.getInputStream(), 65536))
                 outputStream = java.io.DataOutputStream(socket?.getOutputStream())
@@ -162,11 +166,13 @@ class StreamClient(
         }
 
     sealed class WirelessConnectError(msg: String) : Exception(msg) {
-        object NetworkUnreachable : WirelessConnectError("Mac unreachable — check both on same WiFi")
+        object NetworkUnreachable : WirelessConnectError("无法连接 Mac — 请确认两端在同一局域网")
 
-        object TokenRejected : WirelessConnectError("Token rejected — re-pair required")
+        object TokenRejected : WirelessConnectError("配对令牌已失效 — 请重新配对")
 
-        object ProtocolError : WirelessConnectError("Connection error, please rescan QR")
+        object ProtocolError : WirelessConnectError("握手异常，请重新扫码或输入配对码")
+
+        object NonLanAddress : WirelessConnectError("已拦截非局域网地址 — 仅允许连接私有局域网 IP")
     }
 
     /**
@@ -200,8 +206,14 @@ class StreamClient(
      * the default route, the only one the app is allowed to use.
      */
     private fun openWirelessSocket(): Socket {
+        if (!LanAddressPolicy.isPrivateLanIpv4(host)) {
+            Log.w(TAG, "openWirelessSocket: rejected non-LAN host $host")
+            throw WirelessConnectError.NonLanAddress
+        }
         try {
             return openSocket(host, HostFallback.FULL_TIMEOUT_MS)
+        } catch (e: WirelessConnectError) {
+            throw e
         } catch (e: java.net.SocketTimeoutException) {
             Log.e(TAG, "openWirelessSocket: TCP connect timeout to $host:$port (5s)")
             throw WirelessConnectError.NetworkUnreachable
@@ -211,20 +223,22 @@ class StreamClient(
         }
     }
 
-    /** [openWirelessSocket] for any of the Mac's addresses; failures come out as they are. */
+    /** [openWirelessSocket] for a strict numeric LAN IPv4 address (zero DNS lookups). */
     private fun openSocket(
         host: String,
         timeoutMs: Int,
     ): Socket {
-        val dest = java.net.InetAddress.getByName(host)
+        val dest =
+            LanAddressPolicy.resolveAllowedAddress(host)
+                ?: throw WirelessConnectError.NonLanAddress
         val wifiNetwork = wifiNetworkReaching(dest)
         if (wifiNetwork == null) {
-            Log.i(TAG, "openSocket: $host is not on a WiFi subnet, using default routing")
+            Log.i(TAG, "openSocket: $host not matched on a specific WiFi route, using default local routing")
             return connectSocket(dest, null, timeoutMs)
         }
         try {
             val sock = connectSocket(dest, wifiNetwork, timeoutMs)
-            Log.i(TAG, "openSocket: $host is on WiFi network $wifiNetwork's subnet, socket bound")
+            Log.i(TAG, "openSocket: $host matched WiFi network $wifiNetwork, socket bound")
             return sock
         } catch (e: java.net.SocketTimeoutException) {
             throw e
@@ -238,28 +252,25 @@ class StreamClient(
         }
     }
 
-    /** A VPN is up on the tablet, so an address the Mac has on a VPN may answer. */
-    private fun vpnActive(): Boolean {
-        val cm = context.getSystemService(ConnectivityManager::class.java)
-        return cm.allNetworks.any {
-            cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
-        }
-    }
-
-    /** The WiFi network whose own subnet contains [dest], or null when none does. */
+    /**
+     * Picks the real non-VPN WiFi network reaching [dest], working even on
+     * completely offline LAN routers (does NOT require NET_CAPABILITY_INTERNET).
+     */
     private fun wifiNetworkReaching(dest: java.net.InetAddress): Network? {
         val cm = context.getSystemService(ConnectivityManager::class.java)
-        return cm.allNetworks.firstOrNull { net ->
-            val caps = cm.getNetworkCapabilities(net)
-            // A VPN running over WiFi also reports TRANSPORT_WIFI; binding to it is
-            // refused (EPERM) for an app the VPN excludes, so only the real WiFi counts.
-            caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true &&
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) &&
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+        val wifiNetworks =
+            cm.allNetworks.filter { net ->
+                val caps = cm.getNetworkCapabilities(net)
+                caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true &&
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            }
+        val subnetMatch =
+            wifiNetworks.firstOrNull { net ->
                 cm.getLinkProperties(net)?.routes?.any { route ->
                     !route.isDefaultRoute && route.matches(dest)
                 } == true
-        }
+            }
+        return subnetMatch ?: wifiNetworks.firstOrNull()
     }
 
     /** Connects to [dest]:port, bound to [network] when one is given. Closes the socket on failure. */
@@ -366,24 +377,23 @@ class StreamClient(
         token: ByteArray,
         deviceName: String,
     ) = withContext(Dispatchers.IO) {
-        val plan =
-            HostFallback.plan(
-                host,
-                altHosts,
-                vpnActive = vpnActive(),
-                hostOnOwnSubnet =
-                    runCatching { wifiNetworkReaching(java.net.InetAddress.getByName(host)) != null }
-                        .getOrDefault(false),
-            )
+        if (!LanAddressPolicy.isPrivateLanIpv4(host)) {
+            Log.w(TAG, "connectWireless: rejected non-LAN host $host")
+            throw WirelessConnectError.NonLanAddress
+        }
+        // Strict LAN-only: never attempt VPN or alternative external hosts.
+        val plan = HostFallback.plan(host, emptyList(), vpnActive = false, hostOnOwnSubnet = true)
         Log.i(
             TAG,
-            "connectWireless: trying ${plan.joinToString { "${it.host} (${it.timeoutMs} ms)" }} port $port " +
+            "connectWireless: trying $host:$port (${HostFallback.FULL_TIMEOUT_MS} ms, LAN-only) " +
                 "(device=$deviceName, token bytes=${token.size})",
         )
 
         val won =
             try {
                 HostFallback.connect(plan) { openSocket(it.host, it.timeoutMs) }
+            } catch (e: WirelessConnectError) {
+                throw e
             } catch (e: IOException) {
                 Log.e(TAG, "connectWireless: no address answered: ${e.javaClass.simpleName}: ${e.message}")
                 throw WirelessConnectError.NetworkUnreachable

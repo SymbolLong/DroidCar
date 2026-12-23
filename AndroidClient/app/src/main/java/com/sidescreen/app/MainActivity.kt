@@ -45,13 +45,8 @@ import java.net.Socket
 
 private fun mainDiag(msg: String) = DiagLog.log("MA", msg)
 
-private const val MAC_APP_URL = "https://sidescreen.dev"
-private const val REPORT_PROBLEM_URL = "https://github.com/tranvuongquocdat/SideScreen/issues/new/choose"
-
 class MainActivity : AppCompatActivity() {
     private lateinit var wirelessController: WirelessTabController
-    private lateinit var appUpdater: AppUpdater
-    private lateinit var reviewPrompter: ReviewPrompter
     private val pairedHostStorage by lazy { PairedHostStorage(this) }
     private val cameraPerm by lazy { CameraPermissionManager(this) }
     private lateinit var binding: ActivityMainBinding
@@ -119,8 +114,6 @@ class MainActivity : AppCompatActivity() {
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        appUpdater = AppUpdater(this)
-        reviewPrompter = ReviewPrompter(this) { !isStreamingUi }
 
         // Apply fullscreen mode immediately
         enableFullscreenMode()
@@ -258,7 +251,7 @@ class MainActivity : AppCompatActivity() {
             wakeLock =
                 powerManager.newWakeLock(
                     PowerManager.PARTIAL_WAKE_LOCK,
-                    "SideScreen::PerformanceMode",
+                    "DroidCar::PerformanceMode",
                 )
             // 30 minute timeout instead of infinite acquire
             wakeLock?.acquire(30 * 60 * 1000L)
@@ -412,11 +405,15 @@ class MainActivity : AppCompatActivity() {
 
             // Validate input
             if (host.isBlank()) {
-                showError("Please enter a host address")
+                showError(getString(R.string.error_enter_host))
+                return@setOnClickListener
+            }
+            if (!LanAddressPolicy.isAllowedTarget(host)) {
+                showError(getString(R.string.error_non_lan_host))
                 return@setOnClickListener
             }
 
-            updateStatus("Connecting...")
+            updateStatus(getString(R.string.status_connecting))
             connect(host, port)
         }
 
@@ -429,28 +426,15 @@ class MainActivity : AppCompatActivity() {
         binding.showAdvanced.setOnClickListener {
             advancedVisible = !advancedVisible
             binding.advancedSettings.visibility = if (advancedVisible) View.VISIBLE else View.GONE
-            binding.showAdvanced.text = if (advancedVisible) "Hide Advanced Settings" else "Advanced Settings"
+            binding.showAdvanced.text =
+                getString(if (advancedVisible) R.string.action_hide_advanced else R.string.action_show_advanced)
         }
 
         binding.demoButton.setOnClickListener { startDemo() }
         binding.watchVideoButton.setOnClickListener { showHowItWorksVideo() }
-        binding.getMacAppLink.setOnClickListener {
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(MAC_APP_URL)))
-            } catch (_: Exception) {
-                showError("Open $MAC_APP_URL in a browser to download the Mac app.")
-            }
-        }
-        binding.reportProblemLink.setOnClickListener {
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(REPORT_PROBLEM_URL)))
-            } catch (_: Exception) {
-                showError("Open $REPORT_PROBLEM_URL in a browser to report a problem.")
-            }
-        }
 
         // Initial status
-        updateStatus("Ready to connect")
+        updateStatus(getString(R.string.status_ready))
     }
 
     // ==================== Demo Mode ====================
@@ -493,7 +477,7 @@ class MainActivity : AppCompatActivity() {
         // UI text on phones (a real session sizes the Mac display to the tablet).
         setSurfaceAspect("${DemoPlayer.WIDTH}:${DemoPlayer.HEIGHT}")
         updateResolutionOverlay()
-        binding.resolutionText.append(" (demo)")
+        binding.resolutionText.append("（演示）")
         binding.latencyText.text = "—"
         updateOverlayVisibility(prefs.showStatsOverlay)
         initializeDecoderForCurrentSurface()
@@ -507,7 +491,7 @@ class MainActivity : AppCompatActivity() {
         demoPlayer = player
         player.start()
         android.widget.Toast
-            .makeText(this, "Demo mode — open Settings (⚙) or press Back to exit", android.widget.Toast.LENGTH_LONG)
+            .makeText(this, getString(R.string.demo_toast_started), android.widget.Toast.LENGTH_LONG)
             .show()
     }
 
@@ -561,17 +545,13 @@ class MainActivity : AppCompatActivity() {
         android.widget.Toast
             .makeText(
                 this,
-                "Demo mode — when connected, touching here clicks, drags and scrolls on your Mac.",
+                getString(R.string.demo_toast_touch),
                 android.widget.Toast.LENGTH_LONG,
             ).show()
     }
 
     private fun showError(message: String) {
         runOnUiThread {
-            // connect() fails on a background thread, often seconds after the user rotated
-            // the tablet or left the app. By then this Activity is destroyed and Dialog.show()
-            // throws BadTokenException (top crash on 1.0.2). The status line already says
-            // "Connection failed", so just drop the dialog.
             if (isFinishing || isDestroyed) {
                 mainDiag("showError skipped — activity gone: $message")
                 return@runOnUiThread
@@ -579,9 +559,9 @@ class MainActivity : AppCompatActivity() {
             try {
                 android.app.AlertDialog
                     .Builder(this)
-                    .setTitle("Connection Error")
+                    .setTitle(getString(R.string.error_dialog_title))
                     .setMessage(message)
-                    .setPositiveButton("OK", null)
+                    .setPositiveButton(getString(R.string.action_ok), null)
                     .show()
             } catch (e: android.view.WindowManager.BadTokenException) {
                 mainDiag("showError failed — no window token: ${e.message}")
@@ -706,7 +686,7 @@ class MainActivity : AppCompatActivity() {
         // Only show Disconnect when actually streaming. Otherwise the button is
         // a no-op and confuses users into clicking it twice.
         disconnectButton.visibility = if (isStreamingUi) View.VISIBLE else View.GONE
-        if (demoActive) (disconnectButton as TextView).text = "Exit demo"
+        if (demoActive) (disconnectButton as TextView).text = getString(R.string.action_exit_demo)
 
         // Position buttons (8 directions)
         val cornerTopLeft = view.findViewById<MaterialButton>(R.id.cornerTopLeft)
@@ -766,7 +746,7 @@ class MainActivity : AppCompatActivity() {
                 android.widget.Toast
                     .makeText(
                         this,
-                        "Settings icon hidden — use the back gesture to reveal it",
+                        getString(R.string.toast_settings_hidden),
                         android.widget.Toast.LENGTH_LONG,
                     ).show()
             }
@@ -1051,7 +1031,7 @@ class MainActivity : AppCompatActivity() {
         if (!CodecCapabilities.hasHevcDecoder && streamClient?.codecNegotiated != true) {
             mainDiag("AVC-only device but Mac did not negotiate codec — Mac app too old")
             runOnUiThread {
-                updateStatus("This device has no HEVC decoder. Update the SideScreen Mac app to enable H.264 support.")
+                updateStatus(getString(R.string.error_avc_only_host_old))
             }
         }
     }
@@ -1183,13 +1163,11 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                 runOnUiThread {
-                    val capText = cap?.let { " (max ~${it.first}×${it.second})" } ?: ""
+                    val capText = cap?.let { "（约 ${it.first}×${it.second}）" } ?: ""
                     android.widget.Toast
                         .makeText(
                             this,
-                            "No video output — the stream resolution may exceed " +
-                                "this tablet's decoder limit$capText. " +
-                                "Lower the resolution or refresh rate, or disable HiDPI, on the Mac.",
+                            getString(R.string.error_decoder_stalled, capText),
                             android.widget.Toast.LENGTH_LONG,
                         ).show()
                 }
@@ -1202,14 +1180,12 @@ class MainActivity : AppCompatActivity() {
             mainDiag("Decoder init FAILED: ${e.message}")
             log("❌ Failed to initialize decoder: ${e.message}")
             runOnUiThread {
-                updateStatus("Video decoder failed: ${e.message}")
-                // The status text sits in the settings panel, hidden while streaming —
-                // without this the user would just see a black screen.
+                updateStatus(getString(R.string.error_decoder_failed, e.message ?: ""))
                 if (isStreamingUi) {
                     android.widget.Toast
                         .makeText(
                             this,
-                            "Video decoder failed — disconnect and reconnect to retry.",
+                            getString(R.string.error_decoder_failed_toast),
                             android.widget.Toast.LENGTH_LONG,
                         ).show()
                 }
@@ -1243,11 +1219,10 @@ class MainActivity : AppCompatActivity() {
         streamClient?.onConnectionStatus = { connected ->
             runOnUiThread {
                 isConnected = connected
-                reviewPrompter.onConnectionChanged(connected)
                 if (connected) {
-                    updateStatus("Connected - Streaming active")
+                    updateStatus(getString(R.string.status_connected))
                 } else {
-                    updateStatus("Disconnected")
+                    updateStatus(getString(R.string.status_disconnected))
                 }
                 binding.connectButton.isEnabled = !connected
                 binding.disconnectButton.isEnabled = connected
@@ -1352,10 +1327,10 @@ class MainActivity : AppCompatActivity() {
 
         val dialog =
             com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle("Pair with code")
+                .setTitle(getString(R.string.code_pair_title))
                 .setView(view)
-                .setPositiveButton("Pair", null) // listener installed below so it doesn't auto-dismiss
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(getString(R.string.action_pair), null) // listener installed below so it doesn't auto-dismiss
+                .setNegativeButton(getString(R.string.action_cancel), null)
                 .create()
 
         dialog.setOnShowListener {
@@ -1368,28 +1343,33 @@ class MainActivity : AppCompatActivity() {
                 errorText.visibility = View.GONE
                 when {
                     host.isEmpty() -> {
-                        errorText.text = "Enter the Mac's address (shown as \"Listening\" under the QR)."
+                        errorText.text = getString(R.string.error_code_host_empty)
+                        errorText.visibility = View.VISIBLE
+                        return@setOnClickListener
+                    }
+                    !LanAddressPolicy.isPrivateLanIpv4(host) -> {
+                        errorText.text = getString(R.string.error_non_lan_host)
                         errorText.visibility = View.VISIBLE
                         return@setOnClickListener
                     }
                     port == null || port !in 1..65535 -> {
-                        errorText.text = "Port must be between 1 and 65535."
+                        errorText.text = getString(R.string.error_code_port_invalid)
                         errorText.visibility = View.VISIBLE
                         return@setOnClickListener
                     }
                     code.length != AuthHandshake.PAIR_CODE_LEN -> {
-                        errorText.text = "The code is ${AuthHandshake.PAIR_CODE_LEN} digits."
+                        errorText.text = getString(R.string.error_code_len_invalid, AuthHandshake.PAIR_CODE_LEN)
                         errorText.visibility = View.VISIBLE
                         return@setOnClickListener
                     }
                 }
                 pairButton.isEnabled = false
-                pairButton.text = "Pairing…"
+                pairButton.text = getString(R.string.action_pairing)
 
                 fun showPairError(message: String) {
                     runOnUiThread {
                         pairButton.isEnabled = true
-                        pairButton.text = "Pair"
+                        pairButton.text = getString(R.string.action_pair)
                         errorText.text = message
                         errorText.visibility = View.VISIBLE
                     }
@@ -1401,8 +1381,6 @@ class MainActivity : AppCompatActivity() {
                         try {
                             val client = StreamClient(host, port!!, applicationContext)
                             val result = client.pairWithCode(code, deviceName)
-                            // Dialog dismissed mid-flight (Cancel/back): drop the
-                            // token instead of silently connecting.
                             ensureActive()
                             runOnUiThread {
                                 dialog.dismiss()
@@ -1412,26 +1390,26 @@ class MainActivity : AppCompatActivity() {
                             showPairError(
                                 when (e) {
                                     is StreamClient.PairingError.CodeRejected ->
-                                        "Code not accepted. Codes change after each use — " +
-                                            "check the Mac for the current one."
+                                        getString(R.string.error_code_rejected)
                                     is StreamClient.PairingError.HostTooOld ->
-                                        "Update Side Screen on the Mac to use code pairing."
+                                        getString(R.string.error_code_host_old)
                                 },
                             )
                         } catch (e: StreamClient.WirelessConnectError) {
                             showPairError(
                                 when (e) {
                                     is StreamClient.WirelessConnectError.NetworkUnreachable ->
-                                        "No response from $host:$port. Check both devices are " +
-                                            "on the same WiFi and the Mac app is running."
-                                    else -> "Connection error — try again."
+                                        getString(R.string.error_code_unreachable, host, port!!)
+                                    is StreamClient.WirelessConnectError.NonLanAddress ->
+                                        getString(R.string.error_non_lan_host)
+                                    else -> getString(R.string.error_code_generic)
                                 },
                             )
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             throw e
                         } catch (e: Exception) {
                             log("Code pairing failed unexpectedly: ${e.message}")
-                            showPairError("Pairing failed — try again.")
+                            showPairError(getString(R.string.error_pair_unexpected))
                         }
                     }
             }
@@ -1514,12 +1492,11 @@ class MainActivity : AppCompatActivity() {
                     runOnUiThread {
                         // Update connection state flag
                         isConnected = connected
-                        reviewPrompter.onConnectionChanged(connected)
 
                         if (connected) {
-                            updateStatus("Connected - Streaming active")
+                            updateStatus(getString(R.string.status_connected))
                         } else {
-                            updateStatus("Disconnected")
+                            updateStatus(getString(R.string.status_disconnected))
                         }
 
                         binding.connectButton.isEnabled = !connected
@@ -1606,25 +1583,22 @@ class MainActivity : AppCompatActivity() {
                 val errorMessage =
                     when {
                         e.message?.contains("ECONNREFUSED") == true -> {
-                            "Mac server is not running.\n\nPlease start Side Screen.app on your Mac first."
+                            "Mac 端服务未运行。\n\n请先在 Mac 上打开「安航」并点击启动服务。"
                         }
 
                         e.message?.contains("Network is unreachable") == true -> {
-                            "Cannot reach Mac.\n\n" +
-                                "Make sure both devices are connected via USB cable and ADB reverse is configured."
+                            "无法连接到 Mac。\n\n请确认已通过 USB 连接并配置好 ADB 端口转发。"
                         }
 
                         e.message?.contains("timeout") == true -> {
-                            "Connection timeout.\n\nCheck if Mac firewall is blocking port $port."
+                            "连接超时。\n\n请检查 Mac 防火墙是否放行了端口 $port。"
                         }
 
                         else -> {
-                            "Connection failed: ${e.message}\n\n" +
-                                "Try:\n• Start Side Screen.app on Mac\n" +
-                                "• Check USB connection\n• Run: adb reverse tcp:$port tcp:$port"
+                            "连接失败：${e.message}\n\n请检查：\n• Mac 上已启动安航服务\n• USB 连接正常\n• 已执行：adb reverse tcp:$port tcp:$port"
                         }
                     }
-                updateStatus("Connection failed")
+                updateStatus(getString(R.string.status_connect_failed))
                 showError(errorMessage)
             }
         }
@@ -1802,8 +1776,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Only nudge about updates while idle — never over a live stream or the demo.
-        if (!isStreamingUi) appUpdater.checkForUpdate()
+        // No online update check: DroidCar is strictly offline/LAN-only.
     }
 
     override fun onDestroy() {
@@ -1895,7 +1868,8 @@ class MainActivity : AppCompatActivity() {
                 R.drawable.status_indicator_red
             },
         )
-        binding.statusText.text = if (allReady) "Ready to connect" else "Not ready to connect"
+        binding.statusText.text =
+            getString(if (allReady) R.string.status_ready else R.string.status_not_ready)
     }
 
     private fun updateChecklistItem(

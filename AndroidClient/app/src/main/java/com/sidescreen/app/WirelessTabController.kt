@@ -83,7 +83,7 @@ class WirelessTabController(
                     transition(State.FIRST_TIME)
                     return@setOnClickListener
                 }
-            showConnecting("Reconnecting to ${entry.macName}", entry.addressLabel)
+            showConnecting(activity.getString(R.string.wireless_reconnecting_to, entry.macName), entry.addressLabel)
             attemptAutoConnect(entry)
         }
     }
@@ -142,10 +142,10 @@ class WirelessTabController(
     fun onScanResult(url: String) {
         val parsed = PairingURL.parse(url) ?: return
         val deviceName = defaultDeviceName(activity)
-        val entry = PairedHostStorage.Entry(parsed.host, parsed.port, parsed.token, parsed.macName, parsed.altHosts)
+        val entry = PairedHostStorage.Entry(parsed.host, parsed.port, parsed.token, parsed.macName, emptyList())
         storage.save(entry)
-        showConnecting("Connecting to ${parsed.macName}", entry.addressLabel)
-        onConnectRequested(parsed.host, parsed.port, parsed.token, deviceName, parsed.macName, parsed.altHosts)
+        showConnecting(activity.getString(R.string.wireless_connecting_to, parsed.macName), entry.addressLabel)
+        onConnectRequested(parsed.host, parsed.port, parsed.token, deviceName, parsed.macName, emptyList())
     }
 
     /**
@@ -160,7 +160,7 @@ class WirelessTabController(
     ) {
         val deviceName = defaultDeviceName(activity)
         storage.save(PairedHostStorage.Entry(host, port, token, macName))
-        showConnecting("Connecting to $macName", "$host:$port")
+        showConnecting(activity.getString(R.string.wireless_connecting_to, macName), "$host:$port")
         onConnectRequested(host, port, token, deviceName, macName, emptyList())
     }
 
@@ -168,34 +168,37 @@ class WirelessTabController(
         val cached = storage.load()
         when (error) {
             is StreamClient.WirelessConnectError.NetworkUnreachable -> {
-                views.repairTitle.text = "⚠ Couldn't reach Mac"
+                views.repairTitle.text = activity.getString(R.string.error_wireless_unreachable_title)
                 views.repairMessage.text =
                     if (cached != null) {
-                        "No response from ${cached.macName} at ${cached.addressLabel}.\n\n" +
-                            "The Mac may have switched WiFi networks, changed its port, or is not " +
-                            "running. Open SideScreen on the Mac and scan the new QR to re-pair.\n\n" +
-                            "Using a VPN such as Tailscale? Tap \"Enter code instead\" and type the " +
-                            "Mac's VPN address."
+                        activity.getString(
+                            R.string.error_wireless_unreachable_cached,
+                            cached.macName,
+                            cached.addressLabel,
+                        )
                     } else {
-                        "No response from your Mac. Make sure both devices are on the same WiFi " +
-                            "and the Mac app is running, then scan the QR again."
+                        activity.getString(R.string.error_wireless_unreachable_fresh)
                     }
                 transition(State.REPAIR_NEEDED)
             }
             is StreamClient.WirelessConnectError.TokenRejected -> {
-                views.repairTitle.text = "⚠ Re-pair required"
+                views.repairTitle.text = activity.getString(R.string.error_wireless_token_title)
                 views.repairMessage.text =
                     if (cached != null) {
-                        "${cached.macName} reset its pairing token (e.g. Reset Token clicked, or " +
-                            "reinstalled). Scan the new QR to pair again."
+                        activity.getString(R.string.error_wireless_token_cached, cached.macName)
                     } else {
-                        "The Mac reset its pairing token. Scan the new QR to pair again."
+                        activity.getString(R.string.error_wireless_token_fresh)
                     }
                 transition(State.REPAIR_NEEDED)
             }
             is StreamClient.WirelessConnectError.ProtocolError -> {
-                views.repairTitle.text = "⚠ Connection error"
-                views.repairMessage.text = "Couldn't complete the secure handshake with the Mac. Scan the QR again."
+                views.repairTitle.text = activity.getString(R.string.error_wireless_protocol_title)
+                views.repairMessage.text = activity.getString(R.string.error_wireless_protocol_msg)
+                transition(State.REPAIR_NEEDED)
+            }
+            is StreamClient.WirelessConnectError.NonLanAddress -> {
+                views.repairTitle.text = activity.getString(R.string.error_wireless_non_lan_title)
+                views.repairMessage.text = activity.getString(R.string.error_wireless_non_lan_msg)
                 transition(State.REPAIR_NEEDED)
             }
         }

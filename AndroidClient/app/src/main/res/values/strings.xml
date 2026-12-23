@@ -1,4 +1,119 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Side Screen</string>
+    <string name="app_name">安航</string>
+    <string name="app_subtitle">将 Android 平板变为 Mac 的局域网副屏</string>
+    <string name="app_companion_hint">需要 Mac 端运行「安航 (DroidCar)」· 纯局域网运行，不访问外网</string>
+
+    <!-- Floating stats bar -->
+    <string name="stat_fps">FPS</string>
+    <string name="stat_bitrate">码率</string>
+    <string name="stat_resolution">分辨率</string>
+    <string name="stat_rtt">延迟</string>
+
+    <!-- Mode toggle -->
+    <string name="mode_usb">USB 有线</string>
+    <string name="mode_wireless">无线局域网</string>
+
+    <!-- USB checklist -->
+    <string name="usb_checklist_title">USB 连接检查</string>
+    <string name="usb_check_dev_mode">已开启开发者模式</string>
+    <string name="usb_check_debugging">已开启 USB 调试</string>
+    <string name="usb_check_cable">已连接 USB 数据线</string>
+    <string name="usb_check_mac_server">Mac 服务正在运行</string>
+    <string name="action_connect">连接</string>
+    <string name="action_disconnect">断开连接</string>
+    <string name="status_ready">准备就绪，可以连接</string>
+    <string name="status_not_ready">未就绪，请检查上方连接项</string>
+    <string name="status_connecting">正在连接…</string>
+    <string name="status_connected">已连接 - 正在投屏</string>
+    <string name="status_disconnected">已断开连接</string>
+    <string name="status_connect_failed">连接失败</string>
+    <string name="hint_host">主机地址（仅限局域网 IP 或 127.0.0.1）</string>
+    <string name="hint_port">端口</string>
+    <string name="action_show_advanced">高级设置</string>
+    <string name="action_hide_advanced">收起高级设置</string>
+
+    <!-- Wireless states -->
+    <string name="wireless_connecting">正在连接…</string>
+    <string name="wireless_connecting_to">正在连接 %1$s</string>
+    <string name="wireless_reconnecting_to">正在重连 %1$s</string>
+    <string name="wireless_pair_title">配对 Mac 局域网服务</string>
+    <string name="wireless_pair_desc">在 Mac 上打开「安航」→ 启动无线服务 → 扫描二维码或输入 8 位配对码（无需外网）</string>
+    <string name="action_scan_qr">扫描二维码</string>
+    <string name="action_enter_code_no_cam">手动输入局域网 IP 与配对码</string>
+    <string name="action_enter_code">改用配对码连接</string>
+    <string name="wireless_status_connected">● 已连接</string>
+    <string name="wireless_status_disconnected">○ 未连接</string>
+    <string name="action_reconnect">重新连接</string>
+    <string name="action_forget_mac">忘记此 Mac</string>
+    <string name="wireless_repair_title">⚠ 无法连接</string>
+    <string name="wireless_repair_default_msg">请重新扫描 Mac 端二维码或输入新的配对码。</string>
+    <string name="wireless_perm_title">扫码需要相机权限</string>
+    <string name="wireless_perm_desc">您此前拒绝了相机权限。可前往「设置 → 应用 → 安航 → 权限」中允许，或直接手动输入配对码。</string>
+    <string name="action_open_settings">打开系统设置</string>
+
+    <!-- Code pairing dialog -->
+    <string name="code_pair_title">输入配对码连接</string>
+    <string name="code_pair_intro">请在 Mac 端「安航 → 连接」页面查看局域网 IP、端口与 8 位一次性配对码。</string>
+    <string name="code_pair_host_label">Mac 局域网 IP 地址</string>
+    <string name="code_pair_port_label">端口</string>
+    <string name="code_pair_code_label">8 位配对码</string>
+    <string name="code_pair_dash_hint">可带或不带短横线（例如 4729-3185 或 47293185）。</string>
+    <string name="action_pair">配对</string>
+    <string name="action_pairing">正在配对…</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_ok">确定</string>
+    <string name="action_done">完成</string>
+    <string name="action_close">关闭</string>
+
+    <!-- Demo & Video -->
+    <string name="action_watch_demo_video">观看演示视频</string>
+    <string name="action_try_demo">无 Mac？体验本地演示</string>
+    <string name="action_exit_demo">退出演示</string>
+    <string name="demo_toast_started">演示模式 — 点击设置按钮 (⚙) 或按返回键退出</string>
+    <string name="demo_toast_touch">演示模式 — 连接 Mac 后，触控画面可点击、拖动和滚动。</string>
+
+    <!-- QR Scanner -->
+    <string name="qr_aim_hint">请将相机对准 Mac 屏幕上的配对二维码</string>
+    <string name="qr_camera_unavailable">当前设备无法启用相机，请使用手动输入配对码或 USB 模式</string>
+    <string name="qr_invalid_code">无效二维码：请扫描安航局域网配对二维码</string>
+
+    <!-- Display settings dialog -->
+    <string name="display_settings_title">显示设置</string>
+    <string name="setting_show_stats">显示性能浮层</string>
+    <string name="setting_show_stats_desc">显示 FPS、码率、分辨率与延迟</string>
+    <string name="setting_hide_icon">隐藏设置图标</string>
+    <string name="setting_hide_icon_desc">投屏时可通过返回手势临时唤出</string>
+    <string name="setting_overlay_opacity">浮层透明度</string>
+    <string name="setting_button_position">设置按钮位置</string>
+    <string name="action_reset_overlay">重置浮层位置</string>
+    <string name="action_reset_button">重置按钮位置</string>
+    <string name="toast_settings_hidden">已隐藏设置图标 — 投屏时用返回手势可临时显示</string>
+
+    <!-- Error messages -->
+    <string name="error_dialog_title">连接错误</string>
+    <string name="error_enter_host">请输入主机 IP 地址</string>
+    <string name="error_non_lan_host">安全限制：仅允许输入私有局域网 IPv4（如 192.168.x.x / 10.x.x.x / 172.16-31.x.x）或 127.0.0.1。</string>
+    <string name="error_code_host_empty">请输入 Mac 的局域网 IP 地址（显示在 Mac 端二维码下方）。</string>
+    <string name="error_code_port_invalid">端口必须在 1 到 65535 之间。</string>
+    <string name="error_code_len_invalid">配对码必须为 %1$d 位数字。</string>
+    <string name="error_code_rejected">配对码无效或已使用。配对码每次使用后都会刷新，请在 Mac 端查看最新配对码。</string>
+    <string name="error_code_host_old">请更新 Mac 端「安航」以支持配对码连接。</string>
+    <string name="error_code_unreachable">无法连接到 %1$s:%2$d。请确认平板与 Mac 在同一局域网，且 Mac 端已点击「启动服务」。</string>
+    <string name="error_code_generic">连接异常，请重试。</string>
+    <string name="error_pair_unexpected">配对失败，请重试。</string>
+    <string name="error_wireless_unreachable_title">⚠ 无法连接到 Mac</string>
+    <string name="error_wireless_unreachable_cached">未收到 %1$s（%2$s）的响应。\n\n可能是 Mac 切换了 Wi‑Fi、修改了端口或尚未启动服务。请检查 Mac 端监听地址并重新扫码或输入配对码。</string>
+    <string name="error_wireless_unreachable_fresh">未收到 Mac 的响应。请确认两端连接在同一局域网且 Mac 服务已启动，然后重试。</string>
+    <string name="error_wireless_token_title">⚠ 需要重新配对</string>
+    <string name="error_wireless_token_cached">%1$s 已重置配对令牌。请重新扫码或输入新配对码。</string>
+    <string name="error_wireless_token_fresh">Mac 已重置配对令牌，请重新配对。</string>
+    <string name="error_wireless_protocol_title">⚠ 连接握手失败</string>
+    <string name="error_wireless_protocol_msg">无法完成与 Mac 的局域网握手，请重新扫码或输入配对码。</string>
+    <string name="error_wireless_non_lan_title">⚠ 已拦截非局域网地址</string>
+    <string name="error_wireless_non_lan_msg">安航仅允许在私有局域网内连接（192.168.x.x / 10.x.x.x / 172.16-31.x.x），禁止连接公网或 VPN 地址。</string>
+    <string name="error_avc_only_host_old">此设备不支持 HEVC (H.265) 解码，请使用支持 H.264 协商的 Mac 端版本。</string>
+    <string name="error_decoder_stalled">无视频输出 — 当前分辨率或帧率可能超过平板硬件解码上限%1$s。请在 Mac 端调低分辨率/刷新率或关闭 HiDPI。</string>
+    <string name="error_decoder_failed">视频解码器初始化失败：%1$s</string>
+    <string name="error_decoder_failed_toast">视频解码失败 — 请断开后重新连接重试。</string>
 </resources>

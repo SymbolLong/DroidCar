@@ -28,7 +28,7 @@ object PairingURL {
         raw.orEmpty()
             .split(',')
             .map { it.trim() }
-            .filter { it != primary && HOST_PATTERN.matches(it) }
+            .filter { it != primary && HOST_PATTERN.matches(it) && LanAddressPolicy.isPrivateLanIpv4(it) }
             .distinct()
             .take(MAX_ALT_HOSTS)
 
@@ -41,6 +41,7 @@ object PairingURL {
             }
         if (uri.scheme != "sidescreen") return null
         val host = uri.host ?: return null
+        if (!LanAddressPolicy.isPrivateLanIpv4(host)) return null
         val port = uri.port.takeIf { it in 1..65535 } ?: return null
         val tokenB64 = uri.getQueryParameter("t") ?: return null
         val token =
@@ -51,6 +52,6 @@ object PairingURL {
             }
         if (token.size != 32) return null
         val name = uri.getQueryParameter("name") ?: "Mac"
-        return Parsed(host, port, token, name, parseAltHosts(uri.getQueryParameter("alt"), host))
+        return Parsed(host, port, token, name, emptyList())
     }
 }

@@ -55,7 +55,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="FPS"
+                    android:text="@string/stat_fps"
                     android:textColor="#88FFFFFF"
                     android:textSize="10sp" />
                 <TextView
@@ -77,7 +77,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="BITRATE"
+                    android:text="@string/stat_bitrate"
                     android:textColor="#88FFFFFF"
                     android:textSize="10sp" />
                 <TextView
@@ -99,7 +99,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="RESOLUTION"
+                    android:text="@string/stat_resolution"
                     android:textColor="#88FFFFFF"
                     android:textSize="10sp" />
                 <TextView
@@ -120,7 +120,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="RTT"
+                    android:text="@string/stat_rtt"
                     android:textColor="#88FFFFFF"
                     android:textSize="10sp" />
                 <TextView
@@ -199,7 +199,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Side Screen"
+                android:text="@string/app_name"
                 android:textColor="#FFFFFF"
                 android:textSize="28sp"
                 android:textStyle="bold"
@@ -210,32 +210,20 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Turn your tablet into a second display"
+                android:text="@string/app_subtitle"
                 android:textColor="#999999"
                 android:textSize="14sp"
                 android:gravity="center"
                 android:layout_marginBottom="6dp" />
 
-            <!-- Companion requirement: without this, the app looks broken to anyone without a Mac -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Requires a Mac running the SideScreen app"
+                android:text="@string/app_companion_hint"
                 android:textColor="#777777"
                 android:textSize="13sp"
-                android:gravity="center" />
-
-            <TextView
-                android:id="@+id/getMacAppLink"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="Get the Mac app →"
-                android:textColor="#007AFF"
-                android:textSize="13sp"
-                android:padding="8dp"
-                android:background="?attr/selectableItemBackground"
-                android:layout_marginBottom="12dp" />
+                android:gravity="center"
+                android:layout_marginBottom="16dp" />
 
             <!-- Mode toggle: USB / Wireless -->
             <com.google.android.material.button.MaterialButtonToggleGroup
@@ -251,7 +239,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="USB"
+                    android:text="@string/mode_usb"
                     android:textColor="@color/mode_toggle_text"
                     app:backgroundTint="@color/mode_toggle_bg"
                     app:strokeColor="#444444"
@@ -262,7 +250,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="Wireless"
+                    android:text="@string/mode_wireless"
                     android:textColor="@color/mode_toggle_text"
                     app:backgroundTint="@color/mode_toggle_bg"
                     app:strokeColor="#444444"
@@ -289,7 +277,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Connection Checklist"
+                    android:text="@string/usb_checklist_title"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold"
@@ -313,7 +301,7 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="Developer Mode enabled"
+                        android:text="@string/usb_check_dev_mode"
                         android:textColor="#BBBBBB"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -336,7 +324,7 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="USB Debugging enabled"
+                        android:text="@string/usb_check_debugging"
                         android:textColor="#BBBBBB"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -359,7 +347,7 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="USB cable connected"
+                        android:text="@string/usb_check_cable"
                         android:textColor="#BBBBBB"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -381,7 +369,7 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="Mac server running"
+                        android:text="@string/usb_check_mac_server"
                         android:textColor="#BBBBBB"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -393,7 +381,7 @@
                 android:id="@+id/connectButton"
                 android:layout_width="match_parent"
                 android:layout_height="64dp"
-                android:text="Connect"
+                android:text="@string/action_connect"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 app:cornerRadius="20dp"
@@ -420,7 +408,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Ready to connect"
+                    android:text="@string/status_ready"
                     android:textColor="#AAAAAA"
                     android:textSize="14sp" />
             </LinearLayout>
@@ -444,11 +432,12 @@
                         android:id="@+id/hostInput"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Host"
+                        android:hint="@string/hint_host"
                         android:text="127.0.0.1"
                         android:textColor="#FFFFFF"
                         android:textColorHint="#888888"
-                        android:inputType="text" />
+                        android:inputType="phone"
+                        android:digits="0123456789." />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -461,7 +450,7 @@
                         android:id="@+id/portInput"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Port"
+                        android:hint="@string/hint_port"
                         android:text="54321"
                         android:textColor="#FFFFFF"
                         android:textColorHint="#888888"
@@ -475,7 +464,7 @@
                 android:id="@+id/showAdvanced"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Advanced Settings"
+                android:text="@string/action_show_advanced"
                 android:textColor="#007AFF"
                 android:textSize="13sp"
                 android:gravity="center"
@@ -514,7 +503,7 @@
                         android:id="@+id/connectingLabel"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Connecting…"
+                        android:text="@string/wireless_connecting"
                         android:textColor="#FFFFFF"
                         android:textSize="15sp"
                         android:textStyle="bold"
@@ -544,7 +533,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Pair with your Mac"
+                        android:text="@string/wireless_pair_title"
                         android:textColor="#FFFFFF"
                         android:textSize="16sp"
                         android:textStyle="bold"
@@ -554,7 +543,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Open Side Screen on your Mac → switch to the Wireless tab → scan the QR shown"
+                        android:text="@string/wireless_pair_desc"
                         android:textColor="#BBBBBB"
                         android:textSize="13sp"
                         android:gravity="center"
@@ -564,7 +553,7 @@
                         android:id="@+id/wirelessScanButton"
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
-                        android:text="Scan QR Code"
+                        android:text="@string/action_scan_qr"
                         android:textSize="16sp"
                         app:cornerRadius="16dp"
                         app:backgroundTint="#4ade80"
@@ -576,7 +565,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="No camera? Enter code instead"
+                        android:text="@string/action_enter_code_no_cam"
                         android:textColor="#8ab4ff"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -595,7 +584,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="● Connected"
+                        android:text="@string/wireless_status_connected"
                         android:textColor="#4ade80"
                         android:textSize="14sp"
                         android:textStyle="bold"
@@ -627,7 +616,7 @@
                         style="?attr/materialButtonOutlinedStyle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Disconnect"
+                        android:text="@string/action_disconnect"
                         android:layout_marginBottom="8dp" />
 
                     <com.google.android.material.button.MaterialButton
@@ -635,7 +624,7 @@
                         style="?attr/materialButtonOutlinedStyle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Forget this Mac"
+                        android:text="@string/action_forget_mac"
                         android:textColor="#fca5a5"
                         app:strokeColor="#7f1d1d" />
                 </LinearLayout>
@@ -654,7 +643,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="○ Disconnected"
+                        android:text="@string/wireless_status_disconnected"
                         android:textColor="#888888"
                         android:textSize="14sp"
                         android:textStyle="bold"
@@ -685,7 +674,7 @@
                         android:id="@+id/wirelessReconnectButton"
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
-                        android:text="Reconnect"
+                        android:text="@string/action_reconnect"
                         android:textSize="16sp"
                         app:cornerRadius="16dp"
                         app:backgroundTint="#4CAF50"
@@ -697,7 +686,7 @@
                         style="?attr/materialButtonOutlinedStyle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Forget this Mac"
+                        android:text="@string/action_forget_mac"
                         android:textColor="#fca5a5"
                         app:strokeColor="#7f1d1d" />
                 </LinearLayout>
@@ -717,7 +706,7 @@
                         android:id="@+id/repairTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="⚠ Couldn't connect"
+                        android:text="@string/wireless_repair_title"
                         android:textColor="#fca5a5"
                         android:textSize="16sp"
                         android:textStyle="bold"
@@ -728,7 +717,7 @@
                         android:id="@+id/repairMessage"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Scan a fresh QR from your Mac to re-pair."
+                        android:text="@string/wireless_repair_default_msg"
                         android:textColor="#BBBBBB"
                         android:textSize="13sp"
                         android:gravity="center"
@@ -738,7 +727,7 @@
                         android:id="@+id/wirelessRescanButton"
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
-                        android:text="Scan QR Code"
+                        android:text="@string/action_scan_qr"
                         app:cornerRadius="16dp"
                         app:backgroundTint="#4ade80"
                         android:textColor="#000000" />
@@ -749,7 +738,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Enter code instead"
+                        android:text="@string/action_enter_code"
                         android:textColor="#8ab4ff"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -768,7 +757,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Camera permission required to scan QR"
+                        android:text="@string/wireless_perm_title"
                         android:textColor="#FFFFFF"
                         android:textSize="15sp"
                         android:textStyle="bold"
@@ -778,7 +767,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="You blocked the permission. Open Settings → Apps → Side Screen → Permissions to allow."
+                        android:text="@string/wireless_perm_desc"
                         android:textColor="#BBBBBB"
                         android:textSize="13sp"
                         android:gravity="center"
@@ -788,7 +777,7 @@
                         android:id="@+id/wirelessOpenSettingsButton"
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
-                        android:text="Open Settings"
+                        android:text="@string/action_open_settings"
                         app:cornerRadius="16dp"
                         app:backgroundTint="#007AFF" />
 
@@ -798,7 +787,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="No camera? Enter code instead"
+                        android:text="@string/action_enter_code_no_cam"
                         android:textColor="#8ab4ff"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -813,7 +802,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Watch demo video"
+                android:text="@string/action_watch_demo_video"
                 android:textColor="#8ab4ff"
                 android:textSize="14sp" />
 
@@ -823,21 +812,9 @@
                 style="?attr/borderlessButtonStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="No Mac? Try the demo"
+                android:text="@string/action_try_demo"
                 android:textColor="#8ab4ff"
                 android:textSize="14sp" />
-
-            <!-- Somewhere to report problems that isn't a Play review -->
-            <TextView
-                android:id="@+id/reportProblemLink"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="Report a problem"
-                android:textColor="#777777"
-                android:textSize="13sp"
-                android:padding="8dp"
-                android:background="?attr/selectableItemBackground" />
 
             <!-- Hidden disconnect button reference (needed by code) -->
             <com.google.android.material.button.MaterialButton

@@ -8,7 +8,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="The code is shown under the QR in Side Screen on your Mac."
+        android:text="@string/code_pair_intro"
         android:textColor="#99A0AF"
         android:textSize="13sp"
         android:layout_marginBottom="16dp" />
@@ -16,7 +16,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Mac address"
+        android:text="@string/code_pair_host_label"
         android:textColor="#99A0AF"
         android:textSize="11sp"
         android:layout_marginBottom="4dp" />
@@ -26,8 +26,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="192.168.1.24"
-        android:inputType="text"
-        android:digits="0123456789.abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-"
+        android:inputType="phone"
+        android:digits="0123456789."
         android:textSize="15sp"
         android:layout_marginBottom="12dp"
         android:importantForAutofill="no" />
@@ -35,7 +35,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Port"
+        android:text="@string/code_pair_port_label"
         android:textColor="#99A0AF"
         android:textSize="11sp"
         android:layout_marginBottom="4dp" />
@@ -44,7 +44,7 @@
         android:id="@+id/codePairPort"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="8888"
+        android:text="54321"
         android:inputType="number"
         android:textSize="15sp"
         android:layout_marginBottom="12dp"
@@ -53,7 +53,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Pairing code"
+        android:text="@string/code_pair_code_label"
         android:textColor="#99A0AF"
         android:textSize="11sp"
         android:layout_marginBottom="4dp" />
@@ -75,7 +75,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="With or without the dash — both work."
+        android:text="@string/code_pair_dash_hint"
         android:textColor="#7C8494"
         android:textSize="11sp"
         android:layout_marginTop="4dp" />

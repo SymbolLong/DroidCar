@@ -17,7 +17,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.sidescreen.app"
+        applicationId = "com.zhangsl.droidcar"
         minSdk = 26
         targetSdk = 36
         versionCode = computedVersionCode
@@ -84,18 +84,12 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
 
-    // Wireless mode (0.8.0)
+    // Wireless QR scanning (pure offline open-source ZXing, zero Google telemetry)
     implementation("androidx.camera:camera-core:1.4.2")
     implementation("androidx.camera:camera-camera2:1.4.2")
     implementation("androidx.camera:camera-lifecycle:1.4.2")
     implementation("androidx.camera:camera-view:1.4.2")
-    implementation("com.google.mlkit:barcode-scanning:17.3.0")
-
-    // Flexible in-app updates for Play-installed builds (0.11.6)
-    implementation("com.google.android.play:app-update-ktx:2.1.0")
-
-    // In-app review prompt after a few good sessions (1.0.2)
-    implementation("com.google.android.play:review-ktx:2.0.2")
+    implementation("com.google.zxing:core:3.5.3")
 
     testImplementation("junit:junit:4.13.2")
 }
