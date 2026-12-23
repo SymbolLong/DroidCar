@@ -78,12 +78,12 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .overview: return "Overview"
-        case .display: return "Display"
-        case .audio: return "Audio"
-        case .connection: return "Connection"
-        case .general: return "General"
-        case .about: return "About"
+        case .overview: return "概览"
+        case .display: return "显示"
+        case .audio: return "音频"
+        case .connection: return "连接"
+        case .general: return "通用"
+        case .about: return "关于"
         }
     }
 
@@ -101,7 +101,6 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
     @ObservedObject var settings: DisplaySettings
-    @ObservedObject var updater = AppUpdater.shared
     @State private var pane: SettingsPane = .overview
     @State private var showResetConfirmation = false
     @State private var headerHovered = false
@@ -221,18 +220,18 @@ struct SettingsView: View {
                         .scaleEffect(headerHovered ? 1.05 : 1)
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
-                            Text("Side Screen")
+                            Text(AppInfo.displayName)
                                 .font(.system(size: 17, weight: .bold, design: .rounded))
                                 .fixedSize()
-                            FreeBadge()
+                            LanBadge()
                         }
-                        Text("v\(AppInfo.version)")
+                        Text("DroidCar v\(AppInfo.version)")
                             .font(.system(size: 11, weight: .semibold, design: .rounded))
                             .foregroundColor(.secondary)
                     }
                     Spacer(minLength: 0)
                 }
-                Text("Turn your tablet into a second display")
+                Text("将 Android 平板变为 Mac 的局域网副屏")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(.secondary)
                     .lineLimit(1)
@@ -241,7 +240,7 @@ struct SettingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("About Side Screen")
+        .help("关于安航 (DroidCar)")
         .animation(.spring(response: 0.3), value: headerHovered)
         .onHover { headerHovered = $0 }
         .padding(.horizontal, 16)
@@ -285,7 +284,7 @@ struct SettingsView: View {
                                         .stroke(Color.green.opacity(0.3), lineWidth: 2)
                                         .scaleEffect(1.5)
                                 }
-                            Text("Running on port " + String(settings.port))
+                            Text("运行中 · 端口 " + String(settings.port))
                                 .font(.system(size: 12))
                         }
                         .padding(.horizontal, 12)
@@ -307,7 +306,7 @@ struct SettingsView: View {
                         HStack(spacing: 6) {
                             Image(systemName: settings.isRunning ? "stop.fill" : "play.fill")
                                 .font(.system(size: 12))
-                            Text(settings.isRunning ? "Stop" : "Start")
+                            Text(settings.isRunning ? "停止服务" : "启动服务")
                                 .font(.system(size: 13, weight: .medium))
                         }
                         .frame(maxWidth: .infinity)
@@ -334,47 +333,47 @@ struct SettingsView: View {
         case .audio: audioPane
         case .connection: connectionPane
         case .general: generalPane
-        case .about: AboutContent(updater: updater)
+        case .about: AboutContent()
         }
     }
 
     @ViewBuilder
     private var overviewPane: some View {
         // Status
-        FrostedGroupBox(title: "Status", icon: "checkmark.circle") {
+        FrostedGroupBox(title: "运行状态", icon: "checkmark.circle") {
             VStack(alignment: .leading, spacing: 12) {
-                StatusRow(title: "Virtual Display",
-                          status: settings.displayCreated ? "Active" : "Inactive",
+                StatusRow(title: "虚拟显示器",
+                          status: settings.displayCreated ? "已创建" : "未创建",
                           color: settings.displayCreated ? .green : .secondary,
-                          hint: "The macOS virtual display we render into. Created when you click Start; the tablet streams its pixels.")
-                StatusRow(title: "Client Connected",
-                          status: settings.clientConnected ? "Yes" : "No",
+                          hint: "macOS 虚拟扩展显示器。点击「启动服务」后创建，并将画面传输至平板。")
+                StatusRow(title: "客户端连接",
+                          status: settings.clientConnected ? "已连接" : "未连接",
                           color: settings.clientConnected ? .green : .secondary,
-                          hint: "Whether the Android client app currently has an active stream session.")
+                          hint: "Android 端安航当前是否已建立投屏会话。")
                 StatusRow(
-                    title: ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26 ? "Screen & System Audio" : "Screen Recording",
-                    status: settings.hasScreenRecordingPermission ? "Granted" : "Required",
+                    title: ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26 ? "屏幕与系统音频录制" : "屏幕录制权限",
+                    status: settings.hasScreenRecordingPermission ? "已授权" : "必需",
                     color: settings.hasScreenRecordingPermission ? .green : .red,
-                    hint: "macOS privacy permission required to capture the virtual display. Grant in System Settings → Privacy & Security → Screen Recording."
+                    hint: "采集虚拟显示器画面所需的 macOS 隐私权限。请在「系统设置 → 隐私与安全性 → 屏幕录制」中允许。"
                 )
-                StatusRow(title: "Accessibility",
-                          status: settings.hasAccessibilityPermission ? "Granted" : "Optional",
+                StatusRow(title: "辅助功能权限",
+                          status: settings.hasAccessibilityPermission ? "已授权" : "可选",
                           color: settings.hasAccessibilityPermission ? .green : .orange,
-                          hint: "Optional permission. Required only if you want touch/tap input from the tablet to control the Mac. Streaming works without it.")
+                          hint: "可选权限。仅在需要通过平板触控操作 Mac 时开启；关闭时仍可正常显示副屏。")
                 if settings.isRunning {
-                    StatusRow(title: "Capture Method",
+                    StatusRow(title: "采集方式",
                               status: settings.captureMethod,
-                              color: settings.captureMethod.contains("fallback") ? .orange : .green,
-                              hint: "Which macOS API is currently capturing the virtual display. SCStream is the modern path; CGDisplayStream fallback activates if SCStream fails (e.g. on certain virtual display configs).")
+                              color: settings.captureMethod.contains("回退") ? .orange : .green,
+                              hint: "当前采集虚拟显示器使用的 macOS 接口。SCStream 为默认高效路径；异常时会自动回退到 CGDisplayStream。")
                 }
 
                 // Mode-aware contextual rows
                 Divider().padding(.vertical, 4)
                 if settings.connectionMode == .usb {
-                    StatusRow(title: "ADB installed",
-                              status: settings.adbInstalled ? "Installed" : "Missing",
+                    StatusRow(title: "ADB 工具",
+                              status: settings.adbInstalled ? "已安装" : "未安装",
                               color: settings.adbInstalled ? .green : .red,
-                              hint: "USB mode tunnels the TCP stream through the cable using `adb reverse`. Requires the `adb` command on the Mac. Searched paths: Homebrew, /usr/local/bin, ~/Library/Android/sdk/platform-tools, and PATH (`which adb`).")
+                              hint: "USB 模式通过 `adb reverse` 建立有线隧道，需要本机存在 `adb` 命令（会检查 Homebrew、/usr/local/bin、Android SDK 及 PATH）。")
                     if !settings.adbInstalled {
                         Text("brew install android-platform-tools")
                             .font(.system(size: 10, design: .monospaced))
@@ -384,23 +383,23 @@ struct SettingsView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .textSelection(.enabled)
                     }
-                    StatusRow(title: "ADB reverse",
-                              status: settings.adbReverseConfigured ? "OK" : "Pending",
+                    StatusRow(title: "ADB 端口转发",
+                              status: settings.adbReverseConfigured ? "正常" : "等待中",
                               color: settings.adbReverseConfigured ? .green : .orange,
-                              hint: "Whether `adb reverse tcp:\(settings.port) tcp:\(settings.port)` is currently configured. The Mac app sets this up automatically when you click Start. Goes green within ~2 seconds after the tablet is plugged in and authorized.")
-                    StatusRow(title: "USB device",
-                              status: settings.usbDeviceConnected ? "Detected" : "Not detected",
+                              hint: "检查 `adb reverse tcp:\(settings.port) tcp:\(settings.port)` 是否已生效。启动服务后会自动配置。")
+                    StatusRow(title: "USB 设备",
+                              status: settings.usbDeviceConnected ? "已检测到" : "未检测到",
                               color: settings.usbDeviceConnected ? .green : .red,
-                              hint: "An Android device authorized for ADB and visible to your Mac. Plug in via USB-C and tap Allow on the device's USB debugging prompt.")
+                              hint: "通过 USB 连接并已允许「USB 调试」的 Android 设备。")
                 } else {
-                    StatusRow(title: "WiFi",
-                              status: settings.wifiConnected ? "Connected" : "Disconnected",
+                    StatusRow(title: "局域网状态",
+                              status: settings.wifiConnected ? "已连接" : "未连接",
                               color: settings.wifiConnected ? .green : .red,
-                              hint: "Whether the Mac currently has a working internet route. Wireless mode requires the Mac to be on a WiFi (or Ethernet) network — the same network the tablet is on.")
-                    StatusRow(title: "Listening on",
+                              hint: "仅检查本机是否存在有效的私有局域网 IPv4 地址，不会探测或访问任何外网地址。无需互联网连接。")
+                    StatusRow(title: "局域网监听",
                               status: settings.listeningAddress.map { "\($0):\(settings.port)" } ?? "—",
                               color: settings.listeningAddress != nil ? .green : .secondary,
-                              hint: "The LAN address the tablet must reach. The QR code embeds this exact host:port — if it changes (e.g. you switch WiFi), re-scan the new QR on the tablet.")
+                              hint: "仅接受同一局域网私有 IP 的入站连接，自动拒绝 VPN 与公网来源。切换网络后请重新扫码或输入新地址。")
                 }
 
                 if !settings.hasScreenRecordingPermission {
@@ -408,12 +407,12 @@ struct SettingsView: View {
                         HStack(spacing: 6) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundColor(.orange)
-                            Text(ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26 ? "Screen & System Audio Recording Required" : "Screen Recording Required")
+                            Text(ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26 ? "需要屏幕与系统音频录制权限" : "需要屏幕录制权限")
                                 .font(.system(size: 12, weight: .medium))
                         }
                         Text(ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26
-                            ? "Required to capture the virtual display. Go to System Settings > Privacy & Security > Screen & System Audio Recording."
-                            : "Required to capture the virtual display.")
+                            ? "采集虚拟显示器需要此权限。请前往「系统设置 > 隐私与安全性 > 屏幕与系统音频录制」勾选安航。"
+                            : "采集虚拟显示器需要此权限，请前往系统设置授予权限。")
                             .font(.system(size: 11))
                             .foregroundColor(.secondary)
                         Button(action: {
@@ -421,7 +420,7 @@ struct SettingsView: View {
                         }) {
                             HStack {
                                 Image(systemName: "gear")
-                                Text("Open System Settings")
+                                Text("打开系统设置")
                             }
                         }
                         .buttonStyle(.borderedProminent)
@@ -437,10 +436,10 @@ struct SettingsView: View {
                         HStack(spacing: 6) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundColor(.orange)
-                            Text("Tablet goes black in fullscreen apps")
+                            Text("全屏应用时平板可能黑屏")
                                 .font(.system(size: 12, weight: .medium))
                         }
-                        Text("\"Displays have separate Spaces\" is turned off, so macOS blanks every other display — including the tablet — whenever an app enters fullscreen. Turn it on in System Settings → Desktop & Dock → Mission Control, then log out and back in.")
+                        Text("当前系统关闭了「显示器具有单独的空间」，导致任意应用全屏时 macOS 会黑掉其他屏幕（含副屏）。请在「系统设置 → 桌面与程序坞 → 调度中心」中开启，并注销重新登录。")
                             .font(.system(size: 11))
                             .foregroundColor(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -449,7 +448,7 @@ struct SettingsView: View {
                         }) {
                             HStack {
                                 Image(systemName: "gear")
-                                Text("Open System Settings")
+                                Text("打开系统设置")
                             }
                         }
                         .buttonStyle(.borderedProminent)
@@ -465,10 +464,10 @@ struct SettingsView: View {
                         HStack(spacing: 6) {
                             Image(systemName: "hand.tap.fill")
                                 .foregroundColor(.blue)
-                            Text("Enable Touch Control")
+                            Text("启用触控操作（可选）")
                                 .font(.system(size: 12, weight: .medium))
                         }
-                        Text("Control your Mac from your tablet.")
+                        Text("开启辅助功能权限后，可用平板触控操作 Mac。")
                             .font(.system(size: 11))
                             .foregroundColor(.secondary)
                         Button(action: {
@@ -476,7 +475,7 @@ struct SettingsView: View {
                         }) {
                             HStack {
                                 Image(systemName: "gear")
-                                Text("Open Settings")
+                                Text("打开设置")
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -492,7 +491,7 @@ struct SettingsView: View {
 
         // Performance (when connected)
         if settings.clientConnected {
-            FrostedGroupBox(title: "Performance", icon: "speedometer") {
+            FrostedGroupBox(title: "实时性能", icon: "speedometer") {
                 HStack {
                     VStack(alignment: .leading) {
                         Text("FPS")
@@ -504,7 +503,7 @@ struct SettingsView: View {
                     }
                     Spacer()
                     VStack(alignment: .leading) {
-                        Text("Bitrate")
+                        Text("实时码率")
                             .font(.system(size: 10))
                             .foregroundColor(.secondary)
                         Text(String(format: "%.1f Mbps", settings.currentBitrate))
@@ -518,58 +517,25 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var displayPane: some View {
-        FrostedGroupBox(title: "Display Configuration", icon: "display") {
+        FrostedGroupBox(title: "显示配置", icon: "display") {
             VStack(alignment: .leading, spacing: 16) {
-                // Number of displays: more than one is part of Side Screen
-                // Pro. Shown, not selectable.
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text("Number of displays")
-                            .font(.system(size: 11))
-                            .foregroundColor(.secondary)
-                        ProBadge()
-                        Spacer()
-                        // The system segmented control, stretched; 2 and 3
-                        // are there to be seen, not chosen.
-                        WideSegmentedControl(labels: ["1", "2", "3"], selectedIndex: .constant(0), enabledCount: 1)
-                            .frame(width: 200, height: 24)
-                            .help("Two or three tablets at once are part of SideScreen Pro")
-                    }
-                    Text("One tablet, one display. Two or three tablets at once, each as its own display, are part of SideScreen Pro.")
-                        .font(.system(size: 10))
-                        .foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                // The display and the connection it takes.
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
                         Circle()
                             .fill(settings.clientConnected ? Color.green : Color.secondary.opacity(0.3))
                             .frame(width: 6, height: 6)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("Side Screen")
+                            Text("安航副屏")
                                 .font(.system(size: 11, weight: .medium))
                             Text(settings.clientConnected
-                                 ? "Streaming to a tablet"
-                                 : (settings.isRunning ? "Waiting for a tablet" : "Not running"))
+                                 ? "正在向平板推流"
+                                 : (settings.isRunning ? "等待平板连接" : "未运行"))
                                 .font(.system(size: 9))
                                 .foregroundColor(.secondary)
                         }
                         Spacer()
                         ConnectionModePicker(selection: settings.connectionMode) { settings.connectionMode = $0 }
-                            .help("How the tablet connects: by cable, or over Wi‑Fi")
-                        // Keeping a display for one particular tablet is part
-                        // of SideScreen Pro. Shown, not selectable.
-                        Picker("", selection: .constant("")) {
-                            Text("Automatic").tag("")
-                        }
-                        .pickerStyle(.menu)
-                        .labelsHidden()
-                        .controlSize(.small)
-                        .frame(width: 124)
-                        .disabled(true)
-                        .help("Any tablet may connect. Keeping a display for one particular tablet is part of SideScreen Pro.")
+                            .help("选择平板连接方式：USB 有线或局域网 Wi‑Fi")
                     }
                     .frame(minHeight: 22)
                     .padding(.vertical, 4)
@@ -578,7 +544,7 @@ struct SettingsView: View {
                         RoundedRectangle(cornerRadius: 6)
                             .fill(Color.primary.opacity(0.04))
                     )
-                    Text("The display takes one connection, USB or Wi‑Fi; changing it disconnects the tablet.")
+                    Text("单台副屏支持 USB 或局域网 Wi‑Fi 连接；切换连接方式会断开当前平板。")
                         .font(.system(size: 10))
                         .foregroundColor(.secondary.opacity(0.7))
                         .fixedSize(horizontal: false, vertical: true)
@@ -587,16 +553,16 @@ struct SettingsView: View {
         }
 
         // Display Configuration
-        FrostedGroupBox(title: "Resolution & Orientation", icon: "slider.horizontal.3") {
+        FrostedGroupBox(title: "分辨率与方向", icon: "slider.horizontal.3") {
             VStack(alignment: .leading, spacing: 16) {
                 // Resolution
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text("Resolution")
+                        Text("分辨率")
                             .font(.system(size: 11))
                             .foregroundColor(.secondary)
                         Spacer()
-                        Toggle("Show all", isOn: $settings.showAllResolutions)
+                        Toggle("显示全部", isOn: $settings.showAllResolutions)
                             .toggleStyle(.switch)
                             .controlSize(.mini)
                     }
@@ -608,9 +574,9 @@ struct SettingsView: View {
                                 // surface them so the selection is visible in the list.
                                 if !DisplaySettings.allResolutions.contains(settings.resolution) {
                                     HStack(spacing: 6) {
-                                        Text("Custom")
+                                        Text("自定义")
                                             .font(.system(size: 11, weight: .semibold))
-                                        Text("User defined")
+                                        Text("手动设置")
                                             .font(.system(size: 10))
                                             .foregroundColor(.secondary)
                                     }
@@ -664,15 +630,15 @@ struct SettingsView: View {
 
                     if settings.showAllResolutions {
                         HStack(spacing: 8) {
-                            TextField("W", text: $customWidthText)
+                            TextField("宽", text: $customWidthText)
                                 .textFieldStyle(.roundedBorder)
                                 .frame(width: 70)
                             Text("x")
                                 .foregroundColor(.secondary)
-                            TextField("H", text: $customHeightText)
+                            TextField("高", text: $customHeightText)
                                 .textFieldStyle(.roundedBorder)
                                 .frame(width: 70)
-                            Button("Apply") {
+                            Button("应用") {
                                 guard customResolutionValid,
                                       let w = customWidthValue,
                                       let h = customHeightValue else { return }
@@ -689,7 +655,7 @@ struct SettingsView: View {
                             customHeightText = String(settings.customHeight)
                         }
                         if !customResolutionValid {
-                            Text("Supported range: 640–7680 × 480–4320")
+                            Text("支持范围：640–7680 × 480–4320")
                                 .font(.system(size: 10))
                                 .foregroundColor(.orange)
                         }
@@ -699,10 +665,10 @@ struct SettingsView: View {
                 // HiDPI (Retina)
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("HiDPI (Retina)")
+                        Text("HiDPI（视网膜缩放）")
                             .font(.system(size: 11))
                             .foregroundColor(.secondary)
-                        Text("Renders at 2× resolution for sharper text. Increases bandwidth.")
+                        Text("以 2× 分辨率渲染使文字更清晰，会增加带宽与功耗。")
                             .font(.system(size: 10))
                             .foregroundColor(.secondary.opacity(0.7))
                     }
@@ -715,7 +681,7 @@ struct SettingsView: View {
 
                 // Rotation
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Rotation")
+                    Text("画面旋转")
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
 
@@ -727,7 +693,7 @@ struct SettingsView: View {
                                 .scaleEffect(x: settings.flipHorizontal ? -1 : 1, y: settings.flipVertical ? -1 : 1)
                                 .rotationEffect(.degrees(Double(settings.rotation)))
 
-                            Text(settings.rotation == 90 || settings.rotation == 270 ? "Portrait" : "Landscape")
+                            Text(settings.rotation == 90 || settings.rotation == 270 ? "竖屏" : "横屏")
                                 .font(.system(size: 8))
                                 .foregroundColor(.secondary)
                         }
@@ -735,19 +701,19 @@ struct SettingsView: View {
 
                         VStack(spacing: 6) {
                             HStack(spacing: 6) {
-                                RotationButton(degrees: 270, label: "270", isSelected: settings.rotation == 270) {
+                                RotationButton(degrees: 270, label: "270°", isSelected: settings.rotation == 270) {
                                     settings.rotation = 270
                                 }
-                                RotationButton(degrees: 0, label: "0", isSelected: settings.rotation == 0) {
+                                RotationButton(degrees: 0, label: "0°", isSelected: settings.rotation == 0) {
                                     settings.rotation = 0
                                 }
-                                RotationButton(degrees: 90, label: "90", isSelected: settings.rotation == 90) {
+                                RotationButton(degrees: 90, label: "90°", isSelected: settings.rotation == 90) {
                                     settings.rotation = 90
                                 }
                             }
                             HStack(spacing: 6) {
                                 Spacer()
-                                RotationButton(degrees: 180, label: "180", isSelected: settings.rotation == 180) {
+                                RotationButton(degrees: 180, label: "180°", isSelected: settings.rotation == 180) {
                                     settings.rotation = 180
                                 }
                                 Spacer()
@@ -756,7 +722,7 @@ struct SettingsView: View {
                     }
 
                     if settings.rotation == 90 || settings.rotation == 270 {
-                        Text("Display will be in portrait mode")
+                        Text("显示器将以竖屏方向运行")
                             .font(.system(size: 10))
                             .foregroundColor(.accentColor)
                     }
@@ -764,10 +730,10 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Flip Horizontally")
+                                Text("水平翻转")
                                     .font(.system(size: 11))
                                     .foregroundColor(.secondary)
-                                Text("Mirror left and right")
+                                Text("左右镜像画面")
                                     .font(.system(size: 10))
                                     .foregroundColor(.secondary.opacity(0.7))
                             }
@@ -779,10 +745,10 @@ struct SettingsView: View {
 
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Flip Vertically")
+                                Text("垂直翻转")
                                     .font(.system(size: 11))
                                     .foregroundColor(.secondary)
-                                Text("Mirror top and bottom")
+                                Text("上下镜像画面")
                                     .font(.system(size: 10))
                                     .foregroundColor(.secondary.opacity(0.7))
                             }
@@ -801,7 +767,7 @@ struct SettingsView: View {
                         }) {
                             HStack(spacing: 4) {
                                 Image(systemName: "rectangle.connected.to.line.below")
-                                Text("Arrange Displays…")
+                                Text("排列显示器…")
                             }
                         }
                         .buttonStyle(.bordered)
@@ -814,10 +780,10 @@ struct SettingsView: View {
         }
 
         // Refresh Rate (own block)
-        FrostedGroupBox(title: "Refresh Rate", icon: "speedometer") {
+        FrostedGroupBox(title: "刷新率", icon: "speedometer") {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Frame Rate")
+                    Text("帧率")
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                     Spacer()
@@ -842,7 +808,7 @@ struct SettingsView: View {
                 // artifact-free below a preset but not at it —
                 // let users find their panel's sweet spot.
                 HStack(spacing: 8) {
-                    Text("Custom")
+                    Text("自定义")
                         .font(.system(size: 10))
                         .foregroundColor(.secondary)
                     Slider(
@@ -850,8 +816,6 @@ struct SettingsView: View {
                             get: { Double(settings.refreshRate) },
                             set: {
                                 let rate = Int($0.rounded())
-                                // Same-value stores still fire didSet +
-                                // UserDefaults writes — skip them.
                                 if rate != settings.refreshRate {
                                     settings.refreshRate = rate
                                 }
@@ -863,11 +827,11 @@ struct SettingsView: View {
                 }
 
                 if settings.refreshRate >= 90 {
-                    Text("High refresh rate for smooth experience")
+                    Text("高刷新率，画面更顺滑")
                         .font(.system(size: 10))
                         .foregroundColor(.green)
                 } else if ![30, 60].contains(settings.refreshRate) {
-                    Text("Custom rate — handy when a tablet shows artifacts above a certain FPS")
+                    Text("自定义帧率 — 可按平板解码上限微调避免花屏")
                         .font(.system(size: 10))
                         .foregroundColor(.secondary)
                 }
@@ -875,12 +839,12 @@ struct SettingsView: View {
         }
 
         // Streaming Settings
-        FrostedGroupBox(title: "Streaming Settings", icon: "antenna.radiowaves.left.and.right") {
+        FrostedGroupBox(title: "推流设置", icon: "antenna.radiowaves.left.and.right") {
             VStack(alignment: .leading, spacing: 16) {
                 // Bitrate
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Text("Bitrate")
+                        Text("目标码率")
                             .font(.system(size: 11))
                             .foregroundColor(.secondary)
                         Spacer()
@@ -925,7 +889,7 @@ struct SettingsView: View {
                         HStack(spacing: 4) {
                             Image(systemName: "bolt.fill")
                                 .font(.system(size: 10))
-                            Text("Locked at 1000 Mbps in Gaming Boost")
+                            Text("游戏增强模式下锁定为 1000 Mbps")
                                 .font(.system(size: 10))
                         }
                         .foregroundColor(.orange)
@@ -934,25 +898,25 @@ struct SettingsView: View {
 
                 // Quality
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Quality Preset")
+                    Text("画质预设")
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
 
                     Picker("", selection: $settings.quality) {
-                        Text("Ultra Low").tag("ultralow")
-                        Text("Low").tag("low")
-                        Text("Medium").tag("medium")
-                        Text("High").tag("high")
+                        Text("极低延迟").tag("ultralow")
+                        Text("低").tag("low")
+                        Text("中").tag("medium")
+                        Text("高").tag("high")
                     }
                     .pickerStyle(.segmented)
                     .disabled(settings.gamingBoost)
 
                     if settings.gamingBoost {
-                        Text("Quality locked to Ultra Low in Gaming Boost mode")
+                        Text("游戏增强模式下画质预设锁定为极低延迟")
                             .font(.system(size: 10))
                             .foregroundColor(.orange)
                     } else if settings.quality == "ultralow" {
-                        Text("Fastest encoding, lowest latency")
+                        Text("编码最快，延迟最低")
                             .font(.system(size: 10))
                             .foregroundColor(.green)
                     }
@@ -961,13 +925,13 @@ struct SettingsView: View {
         }
 
         // Gaming Boost
-        FrostedGroupBox(title: "Gaming Boost", icon: settings.gamingBoost ? "bolt.fill" : "bolt") {
+        FrostedGroupBox(title: "游戏增强", icon: settings.gamingBoost ? "bolt.fill" : "bolt") {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Enable Gaming Mode")
+                        Text("启用游戏模式")
                             .font(.system(size: 12, weight: .medium))
-                        Text("Optimized for competitive gaming")
+                        Text("针对低延迟高帧率场景优化")
                             .font(.system(size: 10))
                             .foregroundColor(.secondary)
                     }
@@ -982,21 +946,21 @@ struct SettingsView: View {
                             Image(systemName: "checkmark.circle.fill")
                                 .foregroundColor(.green)
                                 .font(.system(size: 10))
-                            Text("High bitrate (1000 Mbps)")
+                            Text("高码率（1000 Mbps）")
                                 .font(.system(size: 11))
                         }
                         HStack(spacing: 4) {
                             Image(systemName: "checkmark.circle.fill")
                                 .foregroundColor(.green)
                                 .font(.system(size: 10))
-                            Text("120 Hz refresh rate")
+                            Text("120 Hz 刷新率")
                                 .font(.system(size: 11))
                         }
                         HStack(spacing: 4) {
                             Image(systemName: "checkmark.circle.fill")
                                 .foregroundColor(.green)
                                 .font(.system(size: 10))
-                            Text("Ultra-low latency encoding")
+                            Text("极低延迟编码")
                                 .font(.system(size: 11))
                         }
                     }
@@ -1009,14 +973,13 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var audioPane: some View {
-        // Sound to the tablet is part of SideScreen Pro: shown, not selectable.
-        FrostedGroupBox(title: "Audio", icon: "speaker.wave.2", content: {
+        FrostedGroupBox(title: "音频", icon: "speaker.wave.2") {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Sound to the tablet")
+                        Text("音频传输至平板")
                             .font(.system(size: 12, weight: .medium))
-                        Text("Play what the Mac plays through the tablet's speakers.")
+                        Text("将 Mac 声音同步播放至平板扬声器。")
                             .font(.system(size: 10))
                             .foregroundColor(.secondary)
                     }
@@ -1025,40 +988,40 @@ struct SettingsView: View {
                         .labelsHidden()
                         .disabled(true)
                 }
-                Text("Sound to the tablet is part of SideScreen Pro.")
+                Text("当前纯局域网版本暂未启用音频转发。")
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-        }, trailing: { ProBadge() })
+        }
     }
 
     @ViewBuilder
     private var connectionPane: some View {
         // Network Settings (port — applies to both modes; listener binds on it)
-        FrostedGroupBox(title: "Network Settings", icon: "network") {
+        FrostedGroupBox(title: "网络设置", icon: "network") {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Server Port")
+                    Text("服务端口")
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                     Spacer()
-                    TextField("Port", value: $settings.port, format: .number)
+                    TextField("端口", value: $settings.port, format: .number)
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 80)
                         .disabled(settings.isRunning)
                 }
 
                 if settings.isRunning {
-                    Text("Stop server to change port")
+                    Text("请先停止服务再修改端口")
                         .font(.system(size: 10))
                         .foregroundColor(.orange)
                 } else if settings.connectionMode == .wireless {
-                    Text("Changing the port invalidates existing pairings — re-scan the QR on each tablet.")
+                    Text("修改端口后需在平板端重新扫码或输入新端口配对。")
                         .font(.system(size: 10))
                         .foregroundColor(.secondary)
                 } else if settings.port != 54321 {
-                    Text("Custom port set — Android client must use the same port.")
+                    Text("已使用自定义端口，Android 端需填写相同端口。")
                         .font(.system(size: 10))
                         .foregroundColor(.secondary)
                 }
@@ -1075,14 +1038,14 @@ struct SettingsView: View {
     @ViewBuilder
     private var generalPane: some View {
         // Startup / headless behaviour
-        FrostedGroupBox(title: "Startup", icon: "power") {
+        FrostedGroupBox(title: "启动选项", icon: "power") {
             VStack(alignment: .leading, spacing: 12) {
                 if #available(macOS 13.0, *) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Launch at Login")
+                            Text("登录时自动启动")
                                 .font(.system(size: 12, weight: .medium))
-                            Text("Run SideScreen in the background automatically after you log in.")
+                            Text("登录 macOS 后自动在后台运行安航。")
                                 .font(.system(size: 10))
                                 .foregroundColor(.secondary)
                         }
@@ -1109,9 +1072,9 @@ struct SettingsView: View {
 
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Auto-start streaming on launch")
+                        Text("启动应用时自动开启服务")
                             .font(.system(size: 12, weight: .medium))
-                        Text("Start the server automatically when the app opens, so the tablet can connect without touching the Mac.")
+                        Text("打开应用后自动监听端口，平板可直接连接。")
                             .font(.system(size: 10))
                             .foregroundColor(.secondary)
                     }
@@ -1124,20 +1087,20 @@ struct SettingsView: View {
 
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Startup mode")
+                        Text("自动启动模式")
                             .font(.system(size: 12, weight: .medium))
-                        Text("Which connection mode to start in when auto-starting.")
+                        Text("自动开启服务时默认使用的连接方式。")
                             .font(.system(size: 10))
                             .foregroundColor(.secondary)
                     }
                     Spacer()
                     Picker("", selection: $settings.startupMode) {
                         Text("USB").tag(ConnectionMode.usb)
-                        Text("Wireless").tag(ConnectionMode.wireless)
+                        Text("无线局域网").tag(ConnectionMode.wireless)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    .frame(width: 150)
+                    .frame(width: 170)
                     .disabled(!settings.autoStartStreamingOnLaunch)
                 }
             }
@@ -1149,13 +1112,13 @@ struct SettingsView: View {
         }
 
         // Touch Control
-        FrostedGroupBox(title: "Touch Control", icon: "hand.tap") {
+        FrostedGroupBox(title: "触控操作", icon: "hand.tap") {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Enable Touch Input")
+                        Text("启用触控输入")
                             .font(.system(size: 12, weight: .medium))
-                        Text("Control Mac from tablet touch")
+                        Text("允许通过平板触控操作 Mac")
                             .font(.system(size: 10))
                             .foregroundColor(.secondary)
                     }
@@ -1165,45 +1128,45 @@ struct SettingsView: View {
                 }
 
                 if !settings.touchEnabled {
-                    Text("Touch input is disabled — tablet is display-only")
+                    Text("已关闭触控输入 — 平板当前为仅观看模式")
                         .font(.system(size: 10))
                         .foregroundColor(.orange)
                 }
             }
         }
 
-        FrostedGroupBox(title: "App", icon: "macwindow") {
+        FrostedGroupBox(title: "应用控制", icon: "macwindow") {
             VStack(alignment: .leading, spacing: 12) {
-                appActionRow(title: "Restart Side Screen",
-                             detail: "Closes the app and opens it again.",
-                             button: "Restart") {
+                appActionRow(title: "重启安航",
+                             detail: "关闭当前实例并重新启动应用。",
+                             button: "重启") {
                     restartApp()
                 }
                 Divider()
-                appActionRow(title: "Quit Side Screen",
-                             detail: "Stops streaming and closes the app (⌘Q).",
-                             button: "Quit") {
+                appActionRow(title: "退出安航",
+                             detail: "停止投屏并退出应用（⌘Q）。",
+                             button: "退出") {
                     NSApp.terminate(nil)
                 }
                 Divider()
-                appActionRow(title: "Reset settings",
-                             detail: "Puts every setting back to its default value.",
-                             button: "Reset…",
+                appActionRow(title: "重置设置",
+                             detail: "将所有配置恢复为默认值。",
+                             button: "重置…",
                              role: .destructive) {
                     showResetConfirmation = true
                 }
             }
         }
-        .alert("Reset Settings", isPresented: $showResetConfirmation) {
-            Button("Cancel", role: .cancel) { }
-            Button("Reset", role: .destructive) {
+        .alert("重置设置", isPresented: $showResetConfirmation) {
+            Button("取消", role: .cancel) { }
+            Button("重置", role: .destructive) {
                 settings.resetToDefaults()
-                if let window = NSApp.windows.first(where: { $0.title == "Side Screen" }) {
+                if let window = NSApp.windows.first(where: { $0.title == AppInfo.displayName }) {
                     window.center()
                 }
             }
         } message: {
-            Text("This will reset all settings to default values.")
+            Text("确定要将所有设置恢复为默认值吗？")
         }
     }
 
@@ -1250,35 +1213,17 @@ struct SettingsView: View {
 
 // MARK: - Supporting Views
 
-/// The small "PRO" mark on a feature that belongs to SideScreen Pro.
-struct ProBadge: View {
+/// The small "LAN" mark next to the app name.
+struct LanBadge: View {
     var body: some View {
-        Text("PRO")
+        Text("LAN")
             .font(.system(size: 9, weight: .heavy, design: .rounded))
-            .foregroundColor(.white)
+            .foregroundColor(.green)
             .padding(.horizontal, 5)
             .padding(.vertical, 2)
             .background {
                 RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(LinearGradient(colors: [Color(red: 0.48, green: 0.38, blue: 1.0), .accentColor],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-            }
-            .fixedSize()
-            .help("Part of SideScreen Pro")
-    }
-}
-
-/// The small "FREE" mark next to the app name.
-struct FreeBadge: View {
-    var body: some View {
-        Text("FREE")
-            .font(.system(size: 9, weight: .heavy, design: .rounded))
-            .foregroundColor(.secondary)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .background {
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(Color.primary.opacity(0.1))
+                    .fill(Color.green.opacity(0.14))
             }
             .fixedSize()
     }
@@ -1376,7 +1321,7 @@ struct ResizeGrip: View {
             }
         }
         .frame(width: 12, height: 12)
-        .help("Drag to resize")
+        .help("拖动调整窗口大小")
     }
 }
 
@@ -1410,10 +1355,8 @@ struct SidebarItem: View {
     }
 }
 
-/// The About page: version and updates, what the app is, links, support, credits.
+/// Pure-offline About page: version, LAN-only guarantee, manual update info, MIT attribution.
 struct AboutContent: View {
-    @ObservedObject var updater: AppUpdater
-
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 12) {
@@ -1426,119 +1369,48 @@ struct AboutContent: View {
                         .shadow(color: Color.black.opacity(0.25), radius: 8, y: 4)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
-                            Text("Side Screen")
+                            Text("\(AppInfo.displayName) (\(AppInfo.englishName))")
                                 .font(.system(size: 17, weight: .bold, design: .rounded))
-                            FreeBadge()
+                            LanBadge()
                         }
-                        Text("Version \(AppInfo.version)")
+                        Text("版本 \(AppInfo.version) · \(AppInfo.bundleIdentifier)")
                             .font(.system(size: 12))
                             .foregroundColor(.secondary)
                     }
                     Spacer()
-                    Button("Check for Updates…") {
-                        AppUpdater.shared.checkForUpdates(nil)
-                    }
-                    .controlSize(.small)
-                    .disabled(!updater.canCheckForUpdates)
-                    .help(updater.canCheckForUpdates
-                          ? "Look for a newer version now. Side Screen also checks once a day."
-                          : "Update checks are only available in the released build.")
                 }
 
                 Divider()
 
-                Text("Turns an Android tablet or phone into a second display for your Mac — over USB or Wi‑Fi, with touch control. Free and open source.")
+                Text("将 Android 平板或手机变为 Mac 的独立副屏，支持 USB 有线与纯局域网 Wi‑Fi 连接。")
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frostedCard()
 
-            // SideScreen Pro: what it adds, and the way to its page.
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text("SideScreen Pro")
-                            .font(.system(size: 12, weight: .semibold))
-                        ProBadge()
-                    }
-                    Text("Two or three tablets at once, each as its own display, and the Mac's sound on the tablet.")
-                        .font(.system(size: 11))
-                        .foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+            FrostedGroupBox(title: "纯局域网安全说明", icon: "lock.shield") {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("• 本软件不内置自动更新、不包含遥测统计，不会主动发起任何外网连接。")
+                    Text("• 仅允许 RFC 1918 私有局域网 IP 与本机 USB 回环连接，自动静默拒绝 VPN 与公网来源。")
+                    Text("• 如需获取新版本，请通过浏览器手动访问 GitHub Releases 下载更新：")
+                    Text(AppInfo.githubRepoText)
+                        .font(.system(size: 11, design: .monospaced))
+                        .textSelection(.enabled)
+                        .padding(.top, 2)
                 }
-                Spacer(minLength: 0)
-                Link(destination: AppInfo.pro) {
-                    Text("Upgrade to Pro")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background { Capsule().fill(Color.accentColor) }
-                }
-                .buttonStyle(.plain)
-                .help("Opens the SideScreen Pro page")
+                .font(.system(size: 11))
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .frostedCard()
-
-            FrostedGroupBox(title: "Links", icon: "link") {
-                VStack(spacing: 10) {
-                    linkRow("Website", "sidescreen.dev", AppInfo.website)
-                    Divider()
-                    linkRow("GitHub", "Source code", AppInfo.github)
-                    Divider()
-                    linkRow("What's New", "Release notes", AppInfo.changelog)
-                    Divider()
-                    linkRow("Report a Problem", "Open an issue", AppInfo.reportProblem)
-                }
-            }
-
-            HStack(spacing: 12) {
-                Text("If you find Side Screen useful, support the developer — it keeps me motivated to build more useful things.")
-                    .font(.system(size: 12))
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Link(destination: AppInfo.donate) {
-                    HStack(spacing: 4) {
-                        Text("Support")
-                        Image(systemName: "heart.fill")
-                            .foregroundColor(.red)
-                    }
-                    .font(.system(size: 12, weight: .medium))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background { Capsule().fill(.ultraThinMaterial) }
-                    .overlay { Capsule().strokeBorder(Color.primary.opacity(0.1), lineWidth: 1) }
-                }
-                .buttonStyle(.plain)
-            }
-            .frostedCard()
 
             HStack(spacing: 4) {
                 Spacer()
-                Text("Developed by Tran Vuong Quoc Dat with")
-                Image(systemName: "heart.fill")
-                    .foregroundColor(.red)
+                Text("\(AppInfo.upstreamCredit) · 原作者 Tran Vuong Quoc Dat")
                 Spacer()
             }
             .font(.system(size: 11))
             .foregroundColor(.secondary)
-        }
-    }
-
-    private func linkRow(_ title: String, _ label: String, _ url: URL) -> some View {
-        HStack {
-            Text(title)
-                .font(.system(size: 12, weight: .medium))
-            Spacer()
-            Link(destination: url) {
-                HStack(spacing: 3) {
-                    Text(label)
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 9, weight: .semibold))
-                }
-                .font(.system(size: 12))
-            }
         }
     }
 }
@@ -1716,7 +1588,7 @@ struct RotationButton: View {
 
 class DisplaySettings: ObservableObject {
     private let defaults = UserDefaults.standard
-    private let keyPrefix = "SideScreen_"
+    private let keyPrefix = "DroidCar_"
 
     @Published var resolution: String {
         didSet { save("resolution", resolution) }
@@ -1795,7 +1667,7 @@ class DisplaySettings: ObservableObject {
     @Published var isRunning = false
     @Published var currentFPS: Double = 0
     @Published var currentBitrate: Double = 0
-    @Published var captureMethod: String = "Initializing..."
+    @Published var captureMethod: String = "初始化中..."
 
     var onToggleServer: (() -> Void)?
 
@@ -1879,19 +1751,19 @@ class DisplaySettings: ObservableObject {
     }
 
     static let resolutionGroups: [ResolutionGroup] = [
-        ResolutionGroup(name: "16:10", ratio: "Widescreen", resolutions: [
+        ResolutionGroup(name: "16:10", ratio: "宽屏", resolutions: [
             "1280x800", "1440x900", "1680x1050", "1920x1200", "2304x1440", "2560x1600"
         ]),
-        ResolutionGroup(name: "16:9", ratio: "HD/4K", resolutions: [
+        ResolutionGroup(name: "16:9", ratio: "高清/4K", resolutions: [
             "1280x720", "1366x768", "1600x900", "1920x1080", "2560x1440", "3840x2160"
         ]),
-        ResolutionGroup(name: "4:3", ratio: "Classic", resolutions: [
+        ResolutionGroup(name: "4:3", ratio: "经典", resolutions: [
             "1024x768", "1280x960", "1600x1200"
         ]),
         ResolutionGroup(name: "3:2", ratio: "Surface/Pixel", resolutions: [
             "1920x1280", "2160x1440", "2736x1824"
         ]),
-        ResolutionGroup(name: "5:3", ratio: "Tablet Wide", resolutions: [
+        ResolutionGroup(name: "5:3", ratio: "宽屏平板", resolutions: [
             "2000x1200", "2560x1536", "2800x1680"
         ]),
         ResolutionGroup(name: "4:3", ratio: "iPad", resolutions: [
@@ -1983,7 +1855,7 @@ class SettingsWindowController: NSWindowController, NSWindowDelegate {
             defer: false
         )
 
-        window.title = "Side Screen"
+        window.title = AppInfo.displayName
         window.titlebarAppearsTransparent = true
         window.backgroundColor = .windowBackgroundColor
         window.isMovableByWindowBackground = true
@@ -1992,7 +1864,7 @@ class SettingsWindowController: NSWindowController, NSWindowDelegate {
         // Resizable within limits; the size is remembered between launches.
         window.contentMinSize = SettingsView.minWindowSize
         window.contentMaxSize = SettingsView.maxWindowSize
-        window.setFrameAutosaveName("SideScreenSettingsWindow")
+        window.setFrameAutosaveName("DroidCarSettingsWindow")
         window.isReleasedWhenClosed = false
 
         self.init(window: window)
@@ -2061,13 +1933,10 @@ struct WirelessSection: View {
     @State private var qrImage: NSImage?
     /// What the QR on screen encodes, so it is only redrawn when that changes.
     @State private var qrURL = ""
-    /// The Mac's VPN addresses the QR carries next to the LAN address.
-    @State private var vpnAddresses: [String] = []
     @State private var pairedDevices: [PairedDevice] = []
     @State private var showResetConfirm = false
     /// Used to force the relative-time labels to recompute every tick even when
-    /// the underlying lastConnected timestamp hasn't changed (e.g. while a
-    /// device is disconnected and we still want "5 minutes ago" to count up).
+    /// the underlying lastConnected timestamp hasn't changed.
     @State private var nowTick: Date = Date()
 
     var body: some View {
@@ -2076,7 +1945,7 @@ struct WirelessSection: View {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundColor(.orange)
-                    Text("Click Start at the top to begin listening, then scan the QR.")
+                    Text("请先点击左下角「启动服务」开始监听，再扫码或输入配对码。")
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                     Spacer()
@@ -2085,7 +1954,7 @@ struct WirelessSection: View {
                 .background(Color.orange.opacity(0.12))
                 .cornerRadius(6)
             }
-            FrostedGroupBox(title: "Pair Device", icon: "qrcode") {
+            FrostedGroupBox(title: "配对设备（纯局域网）", icon: "qrcode") {
                 VStack(spacing: 8) {
                     if let qr = qrImage {
                         Image(nsImage: qr)
@@ -2097,27 +1966,21 @@ struct WirelessSection: View {
                             .background(Color.white)
                             .cornerRadius(8)
                     } else {
-                        Text("Generating QR…").foregroundColor(.secondary)
+                        Text("正在生成二维码…").foregroundColor(.secondary)
                     }
-                    Text("Scan this QR from Side Screen Android (Wireless tab)")
+                    Text("使用 Android 端「安航」（无线标签页）扫描此二维码")
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)
                     // String(port): interpolated straight into a Text, the number
                     // is formatted for the locale and reads "54,321".
-                    Text(LANAddressResolver.primaryIPv4().map { "Listening: \($0):" + String(settings.port) } ?? "WiFi disconnected — no LAN address")
+                    Text(LANAddressResolver.primaryIPv4().map { "局域网监听：\($0):" + String(settings.port) } ?? "未检测到私有局域网 IP — 请连接局域网")
                         .font(.system(size: 10, design: .monospaced))
                         .foregroundColor(.secondary)
-                    if !vpnAddresses.isEmpty {
-                        Text("VPN: " + vpnAddresses.map { "\($0):\(settings.port)" }.joined(separator: ", "))
-                            .font(.system(size: 10, design: .monospaced))
-                            .foregroundColor(.secondary)
-                            .help("The QR carries this address too. A tablet that cannot reach the Mac on Wi-Fi (another network, or a Wi-Fi that keeps devices apart) connects through the VPN instead, as long as it runs the same VPN.")
-                    }
                     if let code = settings.pairingCode {
                         HStack(spacing: 10) {
                             VStack { Divider() }
-                            Text("No camera on your tablet?")
+                            Text("无摄像头或手输配对？")
                                 .font(.system(size: 11))
                                 .foregroundColor(.secondary)
                                 .fixedSize()
@@ -2128,7 +1991,7 @@ struct WirelessSection: View {
                             .font(.system(size: 28, weight: .bold, design: .monospaced))
                             .kerning(3)
                             .textSelection(.enabled)
-                        Text("Type this one-time code in the Android app instead.\nA new code is issued after each pairing.")
+                        Text("在 Android 端输入上方局域网地址、端口与 8 位一次性配对码。\n每次配对成功后会自动刷新。")
                             .font(.system(size: 11))
                             .foregroundColor(.secondary)
                             .multilineTextAlignment(.center)
@@ -2138,11 +2001,11 @@ struct WirelessSection: View {
             }
 
             FrostedGroupBox(
-                title: "Paired Devices (\(pairedDevices.count))",
+                title: "已配对设备（\(pairedDevices.count)）",
                 icon: "ipad.and.iphone",
                 content: {
                 if pairedDevices.isEmpty {
-                    Text("No devices paired yet.")
+                    Text("暂无已配对设备。")
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -2157,13 +2020,13 @@ struct WirelessSection: View {
                                         Circle()
                                             .fill(isLive ? Color.green : Color.secondary)
                                             .frame(width: 6, height: 6)
-                                        Text(isLive ? "Connected" : relativeTimeString(from: device.lastConnected, to: nowTick))
+                                        Text(isLive ? "已连接" : relativeTimeString(from: device.lastConnected, to: nowTick))
                                             .font(.system(size: 10))
                                             .foregroundColor(isLive ? .green : .secondary)
                                     }
                                 }
                                 Spacer()
-                                Button("Forget") {
+                                Button("移除") {
                                     pairedDeviceStore.forget(name: device.name)
                                     refreshPaired()
                                 }
@@ -2176,7 +2039,7 @@ struct WirelessSection: View {
                         }
                     }
                 }
-                Button("Reset Token (forget all)") {
+                Button("重置配对令牌（清除全部设备）") {
                     showResetConfirm = true
                 }
                 .buttonStyle(.bordered)
@@ -2193,7 +2056,7 @@ struct WirelessSection: View {
                         .font(.system(size: 12, weight: .semibold))
                 }
                 .buttonStyle(.borderless)
-                .help("Refresh list and timestamps")
+                .help("刷新设备列表与连接时间")
             })
         }
         .onAppear {
@@ -2201,25 +2064,23 @@ struct WirelessSection: View {
             refreshPaired()
             nowTick = Date()
         }
-        // One-parameter onChange(of:perform:) works on macOS 13+. The
-        // two-parameter form requires macOS 14 and would block Ventura.
-        // Deprecation is a compile-time warning only on Xcode 15+ SDKs.
+        // One-parameter onChange(of:perform:) works on macOS 13+.
         .onChange(of: settings.port) { _ in refreshQR() }
         .onReceive(Timer.publish(every: 5, on: .main, in: .common).autoconnect()) { now in
             nowTick = now
             refreshPaired()
-            refreshQR() // a VPN switched on or off, or a new Wi-Fi: the QR follows
+            refreshQR()
         }
-        .alert("Reset Token?", isPresented: $showResetConfirm) {
-            Button("Cancel", role: .cancel) { }
-            Button("Reset", role: .destructive) {
+        .alert("确认重置配对令牌？", isPresented: $showResetConfirm) {
+            Button("取消", role: .cancel) { }
+            Button("重置", role: .destructive) {
                 _ = WirelessAuth.reset()
                 pairedDeviceStore.clear()
                 refreshQR()
                 refreshPaired()
             }
         } message: {
-            Text("This will disconnect all paired devices. They will need to scan the new QR to connect again.")
+            Text("将断开并清除所有已配对设备，需重新扫码或输入新配对码才能连接。")
         }
     }
 
@@ -2227,12 +2088,10 @@ struct WirelessSection: View {
         let token = WirelessAuth.loadOrCreate()
         let interfaces = LANAddressResolver.ipv4Interfaces()
         let host = LANAddressResolver.primary(in: interfaces) ?? "0.0.0.0"
-        let vpn = LANAddressResolver.vpnAddresses(in: interfaces)
         let name = Host.current().localizedName ?? "Mac"
-        let url = PairingURL.build(host: host, port: settings.port, token: token, name: name, altHosts: vpn)
+        let url = PairingURL.build(host: host, port: settings.port, token: token, name: name, altHosts: [])
         guard url != qrURL || qrImage == nil else { return }
         qrURL = url
-        vpnAddresses = vpn
         qrImage = QRRenderer.render(url: url, size: 180)
     }
 
@@ -2242,17 +2101,17 @@ struct WirelessSection: View {
 
     private func relativeTimeString(from past: Date, to now: Date) -> String {
         let elapsed = max(0, now.timeIntervalSince(past))
-        if elapsed < 30 { return "just now" }
-        if elapsed < 60 { return "\(Int(elapsed)) seconds ago" }
+        if elapsed < 30 { return "刚刚" }
+        if elapsed < 60 { return "\(Int(elapsed)) 秒前" }
         if elapsed < 3600 {
             let m = Int(elapsed / 60)
-            return "\(m) minute\(m == 1 ? "" : "s") ago"
+            return "\(m) 分钟前"
         }
         if elapsed < 86400 {
             let h = Int(elapsed / 3600)
-            return "\(h) hour\(h == 1 ? "" : "s") ago"
+            return "\(h) 小时前"
         }
         let d = Int(elapsed / 86400)
-        return "\(d) day\(d == 1 ? "" : "s") ago"
+        return "\(d) 天前"
     }
 }

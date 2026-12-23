@@ -264,9 +264,9 @@ class VirtualDisplayManager {
     func saveDisplayPosition() {
         guard let position = getDisplayPosition() else { return }
         let defaults = UserDefaults.standard
-        defaults.set(Int(position.x), forKey: "SideScreen_positionX")
-        defaults.set(Int(position.y), forKey: "SideScreen_positionY")
-        defaults.set(true, forKey: "SideScreen_hasPosition")
+        defaults.set(Int(position.x), forKey: "DroidCar_positionX")
+        defaults.set(Int(position.y), forKey: "DroidCar_positionY")
+        defaults.set(true, forKey: "DroidCar_hasPosition")
         print("💾 Saved display position: (\(Int(position.x)), \(Int(position.y)))")
     }
 
@@ -278,13 +278,13 @@ class VirtualDisplayManager {
         defer { ensurePhysicalDisplayStaysMain() }
 
         let defaults = UserDefaults.standard
-        guard defaults.bool(forKey: "SideScreen_hasPosition") else {
+        guard defaults.bool(forKey: "DroidCar_hasPosition") else {
             print("📍 No saved display position found")
             return
         }
 
-        let x = defaults.integer(forKey: "SideScreen_positionX")
-        let y = defaults.integer(forKey: "SideScreen_positionY")
+        let x = defaults.integer(forKey: "DroidCar_positionX")
+        let y = defaults.integer(forKey: "DroidCar_positionY")
 
         // A position saved while the tablet was the Mac's only screen is the
         // main slot (0,0). Re-applying it with a physical display attached

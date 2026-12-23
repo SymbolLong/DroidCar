@@ -7,13 +7,13 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 # Read version
 VERSION=$(cat "$ROOT_DIR/VERSION" | tr -d '[:space:]')
-echo "Building version $VERSION..."
+echo "Building DroidCar (安航) version $VERSION..."
 
 cd "$ROOT_DIR/MacHost"
 
 # Kill running instance
-echo "Stopping running Side Screen..."
-pkill -f SideScreen 2>/dev/null || true
+echo "Stopping running DroidCar..."
+pkill -f "DroidCar.app/Contents/MacOS/DroidCar" 2>/dev/null || true
 sleep 0.5
 
 # Clean old build
@@ -26,26 +26,20 @@ echo "Building macOS Host (universal)..."
 swift build -c release --arch arm64 --arch x86_64
 BIN_DIR=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)
 mkdir -p ".build/release-universal"
-cp "$BIN_DIR/SideScreen" .build/release-universal/SideScreen
-lipo -archs .build/release-universal/SideScreen
+cp "$BIN_DIR/DroidCar" .build/release-universal/DroidCar
+lipo -archs .build/release-universal/DroidCar
 
 # Create .app bundle
-APP_NAME="SideScreen"
+APP_NAME="DroidCar"
 APP_DIR="$ROOT_DIR/$APP_NAME.app"
 
 echo "Creating app bundle..."
 rm -rf "$APP_DIR"
 mkdir -p "$APP_DIR/Contents/MacOS"
-mkdir -p "$APP_DIR/Contents/Resources"
+mkdir -p "$APP_DIR/Contents/Resources/zh-Hans.lproj"
 
 # Copy universal binary
-cp .build/release-universal/SideScreen "$APP_DIR/Contents/MacOS/"
-
-# Sparkle (auto-update) ships as a framework next to the binary
-mkdir -p "$APP_DIR/Contents/Frameworks"
-cp -R "$BIN_DIR/Sparkle.framework" "$APP_DIR/Contents/Frameworks/"
-
-# No LaunchAgent plist needed for SMAppService.mainApp
+cp .build/release-universal/DroidCar "$APP_DIR/Contents/MacOS/"
 
 # Copy app icon if exists
 if [ -f "$ROOT_DIR/MacHost/Resources/AppIcon.icns" ]; then
@@ -53,22 +47,28 @@ if [ -f "$ROOT_DIR/MacHost/Resources/AppIcon.icns" ]; then
     echo "  ✓ App icon copied"
 fi
 
-# Create Info.plist
+# Localized display name for Finder/Dock
+cat > "$APP_DIR/Contents/Resources/zh-Hans.lproj/InfoPlist.strings" << 'EOF'
+CFBundleDisplayName = "安航";
+CFBundleName = "安航";
+EOF
+
+# Create Info.plist (no Sparkle, no Bonjour, pure LAN)
 cat > "$APP_DIR/Contents/Info.plist" << EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key>
-    <string>SideScreen</string>
+    <string>DroidCar</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>com.sidescreen.app</string>
+    <string>com.zhangsl.droidcar</string>
     <key>CFBundleName</key>
-    <string>Side Screen</string>
+    <string>安航</string>
     <key>CFBundleDisplayName</key>
-    <string>Side Screen</string>
+    <string>安航</string>
     <key>CFBundleVersion</key>
     <string>$VERSION</string><!-- VERSION -->
     <key>CFBundleShortVersionString</key>
@@ -79,30 +79,19 @@ cat > "$APP_DIR/Contents/Info.plist" << EOF
     <string>13.0</string>
     <key>LSUIElement</key>
     <false/>
-    <key>SUFeedURL</key>
-    <string>https://github.com/tranvuongquocdat/SideScreen/releases/latest/download/appcast.xml</string>
-    <key>SUPublicEDKey</key>
-    <string>7bJdS/tTNvOEUEobUTrH7IxJsg/FBZcmSHyzY4ZU97I=</string>
-    <key>SUEnableAutomaticChecks</key>
-    <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSSupportsAutomaticGraphicsSwitching</key>
     <true/>
     <key>NSScreenCaptureUsageDescription</key>
-    <string>Side Screen needs screen recording access to capture your virtual display and stream it to your Android device.</string>
+    <string>安航需要屏幕录制权限，以采集虚拟扩展屏画面并传输到您的 Android 设备。</string>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Side Screen needs Local Network access so your Android tablet can connect to the Mac over WiFi for wireless mode. Without this, only USB-tethered connections work.</string>
-    <key>NSBonjourServices</key>
-    <array>
-        <string>_sidescreen._tcp</string>
-    </array>
+    <string>安航需要本地网络权限，以便 Android 平板在同一局域网内连接此 Mac（仅限局域网，不访问外网）。</string>
 </dict>
 </plist>
 EOF
 
-# Developer ID signing when SIDESCREEN_SIGN_IDENTITY is set (same flags as CI),
-# otherwise ad-hoc — Gatekeeper then needs `xattr -cr` after install.
+# Developer ID signing when SIDESCREEN_SIGN_IDENTITY is set, otherwise ad-hoc.
 if [ -n "${SIDESCREEN_SIGN_IDENTITY:-}" ]; then
     echo "Signing as $SIDESCREEN_SIGN_IDENTITY..."
     "$ROOT_DIR/scripts/sign_app.sh" "$APP_DIR" "$SIDESCREEN_SIGN_IDENTITY"
@@ -127,8 +116,8 @@ echo "Creating DMG..."
 DMG_DIR=$(mktemp -d)
 cp -R "$APP_DIR" "$DMG_DIR/"
 ln -s /Applications "$DMG_DIR/Applications"
-DMG_PATH="$ROOT_DIR/SideScreen-${VERSION}-mac-universal.dmg"
-hdiutil create -volname "Side Screen" -srcfolder "$DMG_DIR" -ov -format UDZO "$DMG_PATH"
+DMG_PATH="$ROOT_DIR/DroidCar-${VERSION}-mac-universal.dmg"
+hdiutil create -volname "安航 DroidCar" -srcfolder "$DMG_DIR" -ov -format UDZO "$DMG_PATH"
 if [ -n "${SIDESCREEN_SIGN_IDENTITY:-}" ]; then
     codesign --sign "$SIDESCREEN_SIGN_IDENTITY" --timestamp "$DMG_PATH"
     [ -n "${APPSTORE_API_KEY_P8:-}" ] && "$ROOT_DIR/scripts/notarize.sh" "$DMG_PATH"

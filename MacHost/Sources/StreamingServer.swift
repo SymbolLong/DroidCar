@@ -84,12 +84,12 @@ enum StreamingServerStartError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .listenerFailed(let port, let underlying):
-            return "Could not listen on port \(port): \(underlying.localizedDescription)"
+            return "无法监听端口 \(port)：\(underlying.localizedDescription)"
         case .cancelledBeforeReady(let port):
-            return "Server startup on port \(port) was cancelled before the listener became ready."
+            return "端口 \(port) 在就绪前已取消启动。"
         case .startupTimedOut(let port, let lastWaitingError):
-            let detail = lastWaitingError.map { " Last listener error: \($0.localizedDescription)" } ?? ""
-            return "Timed out while waiting for the server to listen on port \(port).\(detail)"
+            let detail = lastWaitingError.map { " 最后一次错误：\($0.localizedDescription)" } ?? ""
+            return "等待监听端口 \(port) 超时。\(detail)"
         }
     }
 }
@@ -296,6 +296,8 @@ class StreamingServer {
         do {
             let params = NWParameters.tcp
             params.allowLocalEndpointReuse = true
+            params.includePeerToPeer = false
+            params.prohibitedInterfaceTypes = [.cellular]
 
             // Optimize TCP for low-latency streaming
             if let tcpOptions = params.defaultProtocolStack.transportProtocol as? NWProtocolTCP.Options {
@@ -368,8 +370,47 @@ class StreamingServer {
         }
     }
 
+    /// Strict LAN-only policy: only accept loopback (USB ADB reverse) or RFC 1918
+    /// private LAN IPv4 peers. Public IPs, CGNAT/Tailscale, and VPN tunnels are
+    /// silently dropped before sending a single protocol byte.
+    static func isAllowedPeerEndpoint(_ endpoint: NWEndpoint) -> Bool {
+        if endpoint.isLoopback { return true }
+        guard case .hostPort(let host, _) = endpoint else { return false }
+        return LANAddressResolver.isAllowedLANOrLoopback(host.addressString)
+    }
+
+    private static func isAllowedLocalPath(_ path: NWPath?) -> Bool {
+        guard let path else { return true }
+        if case .hostPort(let localHost, _)? = path.localEndpoint {
+            if !LANAddressResolver.isAllowedLANOrLoopback(localHost.addressString) {
+                return false
+            }
+        }
+        // Reject connections arriving on VPN tunnel interfaces (utun/ipsec/ppp/tun/tap).
+        if let localIface = path.availableInterfaces.first,
+           path.availableInterfaces.count == 1,
+           LANAddressResolver.isTunnel(localIface.name) {
+            return false
+        }
+        if case .hostPort(let localHost, _)? = path.localEndpoint {
+            let scope = "\(localHost)".split(separator: "%").dropFirst().first.map(String.init)
+            if let scope, LANAddressResolver.isTunnel(scope) {
+                return false
+            }
+        }
+        return true
+    }
+
     private func handleConnection(_ newConnection: NWConnection) {
-        debugLog("New connection incoming...")
+        // Gate external/non-LAN peers BEFORE disturbing an active tablet session
+        // and BEFORE sending any bytes (prevents external port/protocol probing).
+        guard Self.isAllowedPeerEndpoint(newConnection.endpoint) else {
+            debugLog("Silently rejecting non-LAN incoming connection: \(newConnection.endpoint)")
+            newConnection.cancel()
+            return
+        }
+
+        debugLog("New LAN connection incoming...")
 
         // Clean up old connection properly
         if let oldConnection = connection {
@@ -411,13 +452,13 @@ class StreamingServer {
         connection?.start(queue: networkQueue)
     }
 
-    /// True when the client came in on one of the Mac's VPN tunnel addresses.
-    private static func isOverVPN(_ conn: NWConnection) -> Bool {
-        guard case .hostPort(let host, _)? = conn.currentPath?.localEndpoint else { return false }
-        return LANAddressResolver.vpnIPv4s().contains(host.addressString)
-    }
-
     private func onConnectionReady(_ conn: NWConnection) {
+        guard Self.isAllowedPeerEndpoint(conn.endpoint),
+              Self.isAllowedLocalPath(conn.currentPath) else {
+            debugLog("Silently rejecting non-LAN or VPN-path connection on ready")
+            conn.cancel()
+            return
+        }
         if conn.endpoint.isLoopback {
             debugLog("Client connected via loopback (USB) — skipping auth")
             beginExistingProtocol(on: conn)
@@ -428,7 +469,7 @@ class StreamingServer {
             conn.cancel()
             return
         }
-        debugLog("Client connected via \(Self.isOverVPN(conn) ? "VPN" : "LAN") — running auth handshake")
+        debugLog("Client connected via LAN — running auth handshake")
         runAuthHandshake(connection: conn, expectedToken: expected)
     }
 

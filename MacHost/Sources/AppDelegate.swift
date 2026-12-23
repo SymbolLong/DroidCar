@@ -5,13 +5,13 @@ import ApplicationServices
 import os.log
 @preconcurrency import ScreenCaptureKit
 
-// Debug file logger - writes to /tmp/sidescreen.log
+// Debug file logger - writes to /tmp/droidcar.log
 func debugLog(_ message: String) {
     let timestamp = DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .medium)
     let line = "[\(timestamp)] \(message)\n"
     print(message)
     if let data = line.data(using: .utf8) {
-        let url = URL(fileURLWithPath: "/tmp/sidescreen.log")
+        let url = URL(fileURLWithPath: "/tmp/droidcar.log")
         if let handle = try? FileHandle(forWritingTo: url) {
             handle.seekToEndOfFile()
             handle.write(data)
@@ -339,7 +339,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
 
         if let button = statusItem?.button {
-            button.image = NSImage(systemSymbolName: "display.2", accessibilityDescription: "Side Screen")
+            button.image = NSImage(systemSymbolName: "display.2", accessibilityDescription: "安航")
         }
 
         // Items are rebuilt on every open (menuNeedsUpdate) so the menu always
@@ -533,15 +533,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         let alert = NSAlert()
         if isMacOS26 {
-            alert.messageText = "Screen & System Audio Recording Permission Required"
-            alert.informativeText = "Please grant Screen & System Audio Recording permission in System Settings > Privacy & Security."
+            alert.messageText = "需要屏幕与系统音频录制权限"
+            alert.informativeText = "请在「系统设置 > 隐私与安全性」中授予安航屏幕与系统音频录制权限。"
         } else {
-            alert.messageText = "Screen Recording Permission Required"
-            alert.informativeText = "Please grant Screen Recording permission in System Settings > Privacy & Security."
+            alert.messageText = "需要屏幕录制权限"
+            alert.informativeText = "请在「系统设置 > 隐私与安全性」中授予安航屏幕录制权限。"
         }
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "Open System Settings")
-        alert.addButton(withTitle: "Later")
+        alert.addButton(withTitle: "打开系统设置")
+        alert.addButton(withTitle: "稍后")
 
         let response = alert.runModal()
         if response == .alertFirstButtonReturn {
@@ -673,9 +673,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
             guard let server = streamingServer else {
                 throw NSError(
-                    domain: "SideScreen.Startup",
+                    domain: "DroidCar.Startup",
                     code: 2,
-                    userInfo: [NSLocalizedDescriptionKey: "The streaming server could not be created."]
+                    userInfo: [NSLocalizedDescriptionKey: "无法创建投屏服务。"]
                 )
             }
             try await server.start()
@@ -692,7 +692,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 self.tearDownServerResources(saveDisplayPosition: false)
 
                 let alert = NSAlert()
-                alert.messageText = "Failed to Start Server"
+                alert.messageText = "启动服务失败"
                 alert.informativeText = error.localizedDescription
                 alert.alertStyle = .critical
                 alert.runModal()
@@ -708,7 +708,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             height: size.height,
             refreshRate: settings.refreshRate,
             hiDPI: settings.hiDPI,
-            name: "SideScreen"
+            name: "DroidCar"
         )
 
         // Disable mirror mode (may fail if already in extend mode)
@@ -728,9 +728,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         guard let displayID = manager.displayID else {
             throw NSError(
-                domain: "SideScreen.Startup",
+                domain: "DroidCar.Startup",
                 code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "The virtual display was created without a display ID."]
+                userInfo: [NSLocalizedDescriptionKey: "虚拟显示器创建失败（未获取到显示器 ID）。"]
             )
         }
         let capture = try await ScreenCapture()
@@ -1339,13 +1339,13 @@ extension AppDelegate: NSMenuDelegate {
         let statusTitle: String
         if settings.isRunning {
             if settings.clientConnected {
-                let device = settings.currentWirelessDevice ?? "tablet"
-                statusTitle = "🟢 Connected — \(device)"
+                let device = settings.currentWirelessDevice ?? "平板设备"
+                statusTitle = "🟢 已连接 — \(device)"
             } else {
-                statusTitle = "🟡 Waiting for tablet on port \(settings.port)"
+                statusTitle = "🟡 等待平板连接（端口 \(settings.port)）"
             }
         } else {
-            statusTitle = "⚪️ Server stopped"
+            statusTitle = "⚪️ 服务已停止"
         }
         let statusLine = NSMenuItem(title: statusTitle, action: nil, keyEquivalent: "")
         statusLine.isEnabled = false
@@ -1354,7 +1354,7 @@ extension AppDelegate: NSMenuDelegate {
 
         // Start / Stop
         let toggle = NSMenuItem(
-            title: settings.isRunning ? "Stop Streaming" : "Start Streaming",
+            title: settings.isRunning ? "停止投屏" : "启动投屏",
             action: #selector(toggleServerFromMenu),
             keyEquivalent: "t"
         )
@@ -1368,25 +1368,25 @@ extension AppDelegate: NSMenuDelegate {
         // as changing it in the settings window)
         let modeMenu = NSMenu()
         modeMenu.autoenablesItems = false
-        let usb = NSMenuItem(title: "USB", action: #selector(selectUSBMode), keyEquivalent: "")
+        let usb = NSMenuItem(title: "USB 有线", action: #selector(selectUSBMode), keyEquivalent: "")
         usb.target = self
         usb.state = settings.connectionMode == .usb ? .on : .off
         modeMenu.addItem(usb)
-        let wireless = NSMenuItem(title: "Wireless", action: #selector(selectWirelessMode), keyEquivalent: "")
+        let wireless = NSMenuItem(title: "无线局域网", action: #selector(selectWirelessMode), keyEquivalent: "")
         wireless.target = self
         wireless.state = settings.connectionMode == .wireless ? .on : .off
         modeMenu.addItem(wireless)
-        let modeItem = NSMenuItem(title: "Connection Mode", action: nil, keyEquivalent: "")
+        let modeItem = NSMenuItem(title: "连接方式", action: nil, keyEquivalent: "")
         modeItem.submenu = modeMenu
         menu.addItem(modeItem)
 
         menu.addItem(.separator())
 
-        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: "s")
+        let settingsItem = NSMenuItem(title: "设置…", action: #selector(showSettings), keyEquivalent: "s")
         settingsItem.target = self
         menu.addItem(settingsItem)
 
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit Side Screen", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "退出安航", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 }

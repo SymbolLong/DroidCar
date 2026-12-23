@@ -7,36 +7,28 @@ enum LANAddressResolver {
         let ip: String
     }
 
-    /// Most VPN addresses a pairing QR carries next to the LAN address.
-    static let maxVPNAddresses = 3
-
-    /// Returns the first non-loopback, non-link-local IPv4 address from `getifaddrs`,
-    /// preferring `en0` (typical Wi-Fi / Ethernet) when present.
+    /// Returns the first private RFC 1918 LAN IPv4 address on a non-tunnel interface,
+    /// preferring `en0` (typical Wi-Fi / Ethernet), then other `en*` interfaces.
     static func primaryIPv4() -> String? {
         primary(in: ipv4Interfaces())
     }
 
-    /// The Mac's addresses on VPN tunnels (Tailscale, WireGuard, a company
-    /// VPN…), for a tablet that cannot reach the LAN address: on another
-    /// network, or on a Wi-Fi that keeps its clients apart.
+    /// VPN / cross-network addresses are intentionally disabled in DroidCar so the
+    /// host stays strictly reachable inside the local network.
     static func vpnIPv4s() -> [String] {
-        vpnAddresses(in: ipv4Interfaces())
+        []
     }
 
     static func primary(in interfaces: [Interface]) -> String? {
-        if let en0 = interfaces.first(where: { $0.name == "en0" }) { return en0.ip }
-        if let enN = interfaces.first(where: { $0.name.hasPrefix("en") }) { return enN.ip }
-        return interfaces.first?.ip
+        let lanInterfaces = interfaces.filter { !isTunnel($0.name) && isPrivateLANIPv4($0.ip) }
+        if let en0 = lanInterfaces.first(where: { $0.name == "en0" }) { return en0.ip }
+        if let enN = lanInterfaces.first(where: { $0.name.hasPrefix("en") }) { return enN.ip }
+        return lanInterfaces.first?.ip
     }
 
-    /// Tunnel addresses other than the primary one, in interface order, no repeats.
+    /// Always empty: VPN tunnel addresses are never advertised.
     static func vpnAddresses(in interfaces: [Interface]) -> [String] {
-        let primary = primary(in: interfaces)
-        var seen = Set<String>()
-        return interfaces
-            .filter { isTunnel($0.name) && $0.ip != primary && seen.insert($0.ip).inserted }
-            .prefix(maxVPNAddresses)
-            .map(\.ip)
+        []
     }
 
     /// Interface names macOS gives VPN tunnels: utun (Tailscale, WireGuard,
@@ -45,7 +37,38 @@ enum LANAddressResolver {
         ["utun", "ipsec", "ppp", "tun", "tap"].contains { name.hasPrefix($0) }
     }
 
-    /// Every up, non-loopback, non-link-local IPv4 address with its interface.
+    /// Strips IPv6 zone scopes ("%en0") and IPv4-mapped IPv6 prefixes ("::ffff:").
+    static func normalizeAddress(_ raw: String) -> String {
+        let withoutScope = raw.split(separator: "%").first.map(String.init) ?? raw
+        let lower = withoutScope.lowercased()
+        if lower.hasPrefix("::ffff:") {
+            return String(withoutScope.dropFirst(7))
+        }
+        return withoutScope
+    }
+
+    /// Strict RFC 1918 private LAN IPv4 check:
+    /// 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16.
+    /// Excludes public IPs, CGNAT/Tailscale (100.64.0.0/10), loopback, and link-local.
+    static func isPrivateLANIPv4(_ ip: String) -> Bool {
+        let normalized = normalizeAddress(ip)
+        let parts = normalized.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 4 else { return false }
+        let octets = parts.compactMap { Int($0) }
+        guard octets.count == 4, octets.allSatisfy({ (0...255).contains($0) }) else { return false }
+        if octets[0] == 10 { return true }
+        if octets[0] == 172 && (16...31).contains(octets[1]) { return true }
+        if octets[0] == 192 && octets[1] == 168 { return true }
+        return false
+    }
+
+    /// Allowed endpoints for DroidCar: loopback (USB ADB reverse) or RFC 1918 LAN IPv4.
+    static func isAllowedLANOrLoopback(_ ip: String) -> Bool {
+        let normalized = normalizeAddress(ip)
+        return isLoopback(normalized) || isPrivateLANIPv4(normalized)
+    }
+
+    /// Every up, non-loopback, non-link-local, non-tunnel RFC 1918 IPv4 address with its interface.
     static func ipv4Interfaces() -> [Interface] {
         var ifaddrPtr: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&ifaddrPtr) == 0, let first = ifaddrPtr else { return [] }
@@ -70,7 +93,10 @@ enum LANAddressResolver {
                     )
                     if rc == 0, let ip = String(validatingUTF8: host),
                        !isLoopback(ip), !isLinkLocal(ip) {
-                        interfaces.append(Interface(name: String(cString: cur.pointee.ifa_name), ip: ip))
+                        let name = String(cString: cur.pointee.ifa_name)
+                        if !isTunnel(name), isPrivateLANIPv4(ip) {
+                            interfaces.append(Interface(name: name, ip: ip))
+                        }
                     }
                 }
             }
@@ -80,10 +106,11 @@ enum LANAddressResolver {
     }
 
     static func isLoopback(_ ip: String) -> Bool {
-        ip == "127.0.0.1" || ip == "::1" || ip.hasPrefix("127.")
+        let normalized = normalizeAddress(ip)
+        return normalized == "127.0.0.1" || normalized == "::1" || normalized.hasPrefix("127.")
     }
 
     static func isLinkLocal(_ ip: String) -> Bool {
-        ip.hasPrefix("169.254.")
+        normalizeAddress(ip).hasPrefix("169.254.")
     }
 }

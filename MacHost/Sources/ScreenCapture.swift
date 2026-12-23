@@ -619,7 +619,7 @@ class ScreenCapture {
     /// stopStreaming.
     private func createDisplaySleepAssertion() {
         guard !hasDisplaySleepAssertion else { return }
-        let reason = "Side Screen is streaming to an external tablet display" as CFString
+        let reason = "安航 (DroidCar) 正在向副屏推流" as CFString
         let result = IOPMAssertionCreateWithName(
             kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
             IOPMAssertionLevel(kIOPMAssertionLevelOn),
@@ -680,7 +680,7 @@ class ScreenCapture {
 
         // Video-range to match the SCStream path (see #55 note above).
         let pixelFormat = Int32(kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange)
-        let queue = DispatchQueue(label: "com.sidescreen.cgdisplaystream", qos: .userInteractive)
+        let queue = DispatchQueue(label: "com.zhangsl.droidcar.cgdisplaystream", qos: .userInteractive)
 
         // Without kCGDisplayStreamShowCursor the fallback stream never
         // composites the cursor at all (the key defaults to false), so any
@@ -725,7 +725,7 @@ class ScreenCapture {
         if startResult == .success {
             cgDisplayStream = displayStream
             debugLog("CGDisplayStream fallback started successfully")
-            onCaptureMethodChanged?("CGDisplayStream (fallback)")
+            onCaptureMethodChanged?("CGDisplayStream（兼容回退）")
         } else {
             debugLog("CGDisplayStream.start() failed: \(startResult)")
             stateLock.withLock { $0.fallbackActive = false }

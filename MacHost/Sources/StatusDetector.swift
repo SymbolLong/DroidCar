@@ -1,16 +1,14 @@
 import Foundation
-import SystemConfiguration
 
 enum StatusDetector {
     static func adbInstalled() -> Bool {
         return adbExecutablePath() != nil
     }
 
+    /// Checks whether this Mac has an active private LAN IPv4 address without
+    /// contacting any external host or DNS server.
     static func wifiReachable() -> Bool {
-        guard let reach = SCNetworkReachabilityCreateWithName(nil, "1.1.1.1") else { return false }
-        var flags = SCNetworkReachabilityFlags()
-        guard SCNetworkReachabilityGetFlags(reach, &flags) else { return false }
-        return flags.contains(.reachable) && !flags.contains(.connectionRequired)
+        LANAddressResolver.primaryIPv4() != nil
     }
 
     /// Run `adb devices`, return list of device serials in `device` state.
