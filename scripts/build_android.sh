@@ -39,12 +39,15 @@ fi
 echo "Using JAVA_HOME=$JAVA_HOME"
 [ -n "${ANDROID_HOME:-}" ] && echo "Using ANDROID_HOME=$ANDROID_HOME"
 
-./gradlew assembleDebug
-
-echo ""
-echo "✅ Build successful!"
-echo ""
-echo "📦 APK: $ROOT_DIR/AndroidClient/app/build/outputs/apk/debug/app-debug.apk"
-echo ""
-echo "To install on device:"
-echo "  adb install -r $ROOT_DIR/AndroidClient/app/build/outputs/apk/debug/app-debug.apk"
+if [ "$#" -gt 0 ]; then
+    ./gradlew "$@"
+else
+    ./gradlew assembleDebug
+    echo ""
+    echo "✅ Build successful!"
+    echo ""
+    echo "📦 APK: $ROOT_DIR/AndroidClient/app/build/outputs/apk/debug/app-debug.apk"
+    echo ""
+    echo "To install on device:"
+    echo "  adb install -r $ROOT_DIR/AndroidClient/app/build/outputs/apk/debug/app-debug.apk"
+fi

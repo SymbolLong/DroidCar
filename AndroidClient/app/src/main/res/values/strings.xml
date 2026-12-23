@@ -66,12 +66,21 @@
     <string name="action_done">完成</string>
     <string name="action_close">关闭</string>
 
-    <!-- Demo & Video -->
-    <string name="action_watch_demo_video">观看演示视频</string>
-    <string name="action_try_demo">无 Mac？体验本地演示</string>
-    <string name="action_exit_demo">退出演示</string>
-    <string name="demo_toast_started">演示模式 — 点击设置按钮 (⚙) 或按返回键退出</string>
-    <string name="demo_toast_touch">演示模式 — 连接 Mac 后，触控画面可点击、拖动和滚动。</string>
+    <!-- Illustrated Usage Guide -->
+    <string name="action_usage_guide">查看使用指引</string>
+    <string name="action_got_it">我知道了</string>
+    <string name="guide_title">安航使用指引</string>
+    <string name="guide_subtitle">纯局域网副屏 · 无需外网 · 零数据上传</string>
+    <string name="guide_diagram_mac">Mac 端安航</string>
+    <string name="guide_diagram_link">⇄ USB / 局域网 ⇄</string>
+    <string name="guide_diagram_tablet">Android 平板</string>
+    <string name="guide_step1_title">第一步：在 Mac 上启动服务</string>
+    <string name="guide_step1_desc">打开 Mac 端「安航 (DroidCar)」，首次使用按提示授予「屏幕录制」与「辅助功能」权限，随后点击「启动服务」。</string>
+    <string name="guide_step2_title">第二步：选择 USB 或无线局域网连接</string>
+    <string name="guide_step2_desc">• USB 有线（最低延迟）：开启平板「开发者选项 → USB 调试」并用数据线连接 Mac，待检查项全部变绿后点击「连接」。\n• 无线局域网：将 Mac 与平板连至同一局域网 Wi‑Fi，切换至「无线局域网」，扫描 Mac 端二维码或输入 8 位配对码。</string>
+    <string name="guide_step3_title">第三步：副屏调节与触控操作</string>
+    <string name="guide_step3_desc">• 自动分辨率：连接后 Mac 端默认按平板最佳比例自动匹配分辨率，也可在「显示」页手动切换或调整 HiDPI。\n• 隐藏设置与断开：投屏时点击角落 ⚙ 按钮可调整浮层或断开连接；隐藏图标后用系统返回手势即可临时唤出。</string>
+    <string name="guide_footer_note">纯局域网安全运行 · 无广告 · 无特权 · 无收费</string>
 
     <!-- QR Scanner -->
     <string name="qr_aim_hint">请将相机对准 Mac 屏幕上的配对二维码</string>

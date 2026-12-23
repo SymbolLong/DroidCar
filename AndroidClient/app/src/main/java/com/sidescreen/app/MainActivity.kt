@@ -88,14 +88,6 @@ class MainActivity : AppCompatActivity() {
     private var checklistRunnable: Runnable? = null
     private var isConnected = false // Track connection state to prevent checklist conflicts
 
-    // Demo mode: plays a bundled clip so the app can be tried without a Mac
-    private var demoPlayer: DemoPlayer? = null
-    private var demoActive = false
-    private var demoTouchHintShown = false
-
-    /** True while video is on screen — a real session or the demo. Drives the streaming chrome. */
-    private val isStreamingUi get() = isConnected || demoActive
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -371,11 +363,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.surfaceView.setOnTouchListener { view, event ->
-            if (demoActive) showDemoTouchHint(event) else handleTouch(view, event)
+            handleTouch(view, event)
             true
         }
         binding.textureView.setOnTouchListener { view, event ->
-            if (demoActive) showDemoTouchHint(event) else handleTouch(view, event)
+            handleTouch(view, event)
             true
         }
     }
@@ -423,124 +415,26 @@ class MainActivity : AppCompatActivity() {
                 getString(if (advancedVisible) R.string.action_hide_advanced else R.string.action_show_advanced)
         }
 
-        binding.demoButton.setOnClickListener { startDemo() }
-        binding.watchVideoButton.setOnClickListener { showHowItWorksVideo() }
+        binding.usageGuideButton.setOnClickListener { showUsageGuideDialog() }
 
         // Initial status
         updateStatus(getString(R.string.status_ready))
     }
 
-    // ==================== Demo Mode ====================
-
-    private fun startDemo() {
-        if (demoActive || isConnected) return
-        val player =
-            try {
-                DemoPlayer(applicationContext) { videoDecoder }
-            } catch (e: Exception) {
-                mainDiag("Demo load failed: ${e.message}")
-                showError("Could not start the demo: ${e.message}")
-                return
-            }
-        mainDiag("Demo started")
-        demoActive = true
-        demoTouchHintShown = false
-        // Cancel any in-flight connection attempt (USB connect or wireless
-        // auto-reconnect) so its callbacks can't feed real frames into the demo
-        // decoder or flip the UI to "connected" mid-demo.
-        streamClient?.disconnect()
-        streamClient = null
-        videoDecoder?.release()
-        videoDecoder = null
-
-        displayWidth = DemoPlayer.WIDTH
-        displayHeight = DemoPlayer.HEIGHT
-        desktopWidth = 0
-        desktopHeight = 0
-        displayRotation = 0
-        displayFlipHorizontal = false
-        displayFlipVertical = false
-
-        binding.settingsPanel.visibility = View.GONE
-        applySettingsButtonVisibility()
-        restoreSettingsButtonPosition()
-        enableFullscreenMode()
-        applyRotation(0, false, false)
-        // The clip is a real 16:10 extended display: letterbox it instead of stretching
-        // UI text on phones (a real session sizes the Mac display to the tablet).
-        setSurfaceAspect("${DemoPlayer.WIDTH}:${DemoPlayer.HEIGHT}")
-        updateResolutionOverlay()
-        binding.resolutionText.append("（演示）")
-        binding.latencyText.text = "—"
-        updateOverlayVisibility(prefs.showStatsOverlay)
-        initializeDecoderForCurrentSurface()
-
-        player.onStats = { fps, mbps ->
-            runOnUiThread {
-                binding.fpsText.text = String.format("%.1f", fps)
-                binding.bitrateText.text = String.format("%.1f Mbps", mbps)
-            }
-        }
-        demoPlayer = player
-        player.start()
-        android.widget.Toast
-            .makeText(this, getString(R.string.demo_toast_started), android.widget.Toast.LENGTH_LONG)
-            .show()
-    }
-
-    private fun stopDemo() {
-        if (!demoActive) return
-        mainDiag("Demo stopped")
-        demoPlayer?.stop()
-        demoPlayer = null
-        demoActive = false
-        videoDecoder?.release()
-        videoDecoder = null
-        displayWidth = 0
-        displayHeight = 0
-
-        binding.settingsButton.visibility = View.GONE
-        binding.statusBar.visibility = View.GONE
-        binding.settingsPanel.visibility = View.VISIBLE
-        setSurfaceAspect(null)
-        // Recreate the surface so the last demo frame doesn't linger behind the panel
-        binding.surfaceView.visibility = View.GONE
-        binding.surfaceView.post { binding.surfaceView.visibility = View.VISIBLE }
-        enableFullscreenMode()
-        resetOrientationToSensor()
-    }
-
-    private fun setSurfaceAspect(ratio: String?) {
-        val params = binding.surfaceView.layoutParams as ConstraintLayout.LayoutParams
-        params.dimensionRatio = ratio
-        binding.surfaceView.layoutParams = params
-    }
-
-    /** Plays the bundled recording of a real Mac + phone session, looping, full screen. */
-    private fun showHowItWorksVideo() {
-        val dialog = Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+    /** Shows the pure-Chinese illustrated setup & usage guide dialog. */
+    private fun showUsageGuideDialog() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setContentView(R.layout.dialog_how_it_works)
-        val video = dialog.findViewById<android.widget.VideoView>(R.id.howItWorksVideo)
-        video.setVideoURI(android.net.Uri.parse("android.resource://$packageName/${R.raw.how_it_works}"))
-        video.setOnPreparedListener { player ->
-            player.isLooping = true
-            video.start()
-        }
-        dialog.findViewById<View>(R.id.closeVideoButton).setOnClickListener { dialog.dismiss() }
-        dialog.setOnDismissListener { video.stopPlayback() }
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.findViewById<View>(R.id.closeGuideButton).setOnClickListener { dialog.dismiss() }
+        dialog.setOnDismissListener { enableFullscreenMode() }
         dialog.show()
-    }
+        dialog.window?.let { enableFullscreenMode(it) }
 
-    /** Touch has nothing to control in demo mode — say what it would do instead. */
-    private fun showDemoTouchHint(event: MotionEvent) {
-        if (event.actionMasked != MotionEvent.ACTION_UP || demoTouchHintShown) return
-        demoTouchHintShown = true
-        android.widget.Toast
-            .makeText(
-                this,
-                getString(R.string.demo_toast_touch),
-                android.widget.Toast.LENGTH_LONG,
-            ).show()
+        val maxDialogWidthPx = (520 * resources.displayMetrics.density).toInt()
+        val targetWidth = minOf(resources.displayMetrics.widthPixels, maxDialogWidthPx)
+        dialog.window?.setLayout(targetWidth, WindowManager.LayoutParams.WRAP_CONTENT)
     }
 
     private fun showError(message: String) {
@@ -643,7 +537,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateOverlayVisibility(show: Boolean) {
-        if ((streamClient != null || demoActive) && show) {
+        if (streamClient != null && show) {
             binding.statusBar.visibility = View.VISIBLE
             // Restore position when showing
             val x = prefs.overlayX
@@ -678,8 +572,7 @@ class MainActivity : AppCompatActivity() {
 
         // Only show Disconnect when actually streaming. Otherwise the button is
         // a no-op and confuses users into clicking it twice.
-        disconnectButton.visibility = if (isStreamingUi) View.VISIBLE else View.GONE
-        if (demoActive) (disconnectButton as TextView).text = getString(R.string.action_exit_demo)
+        disconnectButton.visibility = if (isConnected) View.VISIBLE else View.GONE
 
         // Position buttons (8 directions)
         val cornerTopLeft = view.findViewById<MaterialButton>(R.id.cornerTopLeft)
@@ -732,7 +625,7 @@ class MainActivity : AppCompatActivity() {
 
         hideSettingsSwitch.setOnCheckedChangeListener { _, isChecked ->
             prefs.hideSettingsButton = isChecked
-            if (isStreamingUi) {
+            if (isConnected) {
                 applySettingsButtonVisibility()
             }
             if (isChecked) {
@@ -822,7 +715,7 @@ class MainActivity : AppCompatActivity() {
 
         disconnectButton.setOnClickListener {
             dialog.dismiss()
-            if (demoActive) stopDemo() else disconnect()
+            disconnect()
         }
 
         closeButton.setOnClickListener {
@@ -833,11 +726,11 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
         dialog.window?.let { enableFullscreenMode(it) }
 
-        // Full width; the height follows the content. Android keeps such a window inside
-        // the visible screen and measures it again after a rotation, so the list always
-        // scrolls to its end. A height fixed in pixels here went stale on rotation and
-        // left the bottom rows off screen on small devices.
-        dialog.window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
+        // Cap dialog width on wide/landscape tablets while filling narrow phone screens;
+        // height follows content and scrolls inside ScrollView on shorter landscape viewports.
+        val maxDialogWidthPx = (500 * resources.displayMetrics.density).toInt()
+        val targetWidth = minOf(resources.displayMetrics.widthPixels, maxDialogWidthPx)
+        dialog.window?.setLayout(targetWidth, WindowManager.LayoutParams.WRAP_CONTENT)
     }
 
     private fun updateSettingsButtonOpacity(opacity: Float) {
@@ -858,12 +751,10 @@ class MainActivity : AppCompatActivity() {
             this,
             object : androidx.activity.OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (isStreamingUi && prefs.hideSettingsButton &&
+                    if (isConnected && prefs.hideSettingsButton &&
                         binding.settingsButton.visibility != View.VISIBLE
                     ) {
                         revealSettingsButtonTemporarily()
-                    } else if (demoActive) {
-                        stopDemo()
                     } else {
                         isEnabled = false
                         onBackPressedDispatcher.onBackPressed()
@@ -883,7 +774,7 @@ class MainActivity : AppCompatActivity() {
     private val revealHandler = Handler(Looper.getMainLooper())
     private val hideSettingsButtonRunnable =
         Runnable {
-            if (isStreamingUi && prefs.hideSettingsButton) {
+            if (isConnected && prefs.hideSettingsButton) {
                 binding.settingsButton.visibility = View.GONE
             }
         }
@@ -1089,7 +980,7 @@ class MainActivity : AppCompatActivity() {
         // AVC-only device: an HEVC decoder can never decode the H.264 stream
         // the Mac will send — defer until codecSelected arrives, then
         // onStreamCodecSelected initializes with the correct mime.
-        if (!demoActive && !CodecCapabilities.hasHevcDecoder && streamClient?.codecNegotiated != true) {
+        if (!CodecCapabilities.hasHevcDecoder && streamClient?.codecNegotiated != true) {
             mainDiag("initializeDecoder deferred — AVC-only device awaiting codec negotiation")
             return
         }
@@ -1129,7 +1020,7 @@ class MainActivity : AppCompatActivity() {
                     windowManager.defaultDisplay
                 }
             val mime =
-                if (demoActive || streamClient?.streamCodecIsHevc == false) {
+                if (streamClient?.streamCodecIsHevc == false) {
                     MediaFormat.MIMETYPE_VIDEO_AVC
                 } else {
                     MediaFormat.MIMETYPE_VIDEO_HEVC
@@ -1176,7 +1067,7 @@ class MainActivity : AppCompatActivity() {
             log("❌ Failed to initialize decoder: ${e.message}")
             runOnUiThread {
                 updateStatus(getString(R.string.error_decoder_failed, e.message ?: ""))
-                if (isStreamingUi) {
+                if (isConnected) {
                     android.widget.Toast
                         .makeText(
                             this,
@@ -1424,7 +1315,6 @@ class MainActivity : AppCompatActivity() {
         macName: String,
         altHosts: List<String> = emptyList(),
     ) {
-        stopDemo() // a real connection (incl. wireless auto-reconnect) takes over the decoder
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 log("Connecting wirelessly to $host:$port...")
@@ -1452,7 +1342,6 @@ class MainActivity : AppCompatActivity() {
         host: String,
         port: Int,
     ) {
-        stopDemo()
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 log("Connecting to $host:$port...")
@@ -1634,7 +1523,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun cleanup() {
         try {
-            stopDemo()
             disconnect()
             videoDecoder?.release()
             videoDecoder = null
