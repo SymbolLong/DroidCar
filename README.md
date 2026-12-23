@@ -4,8 +4,6 @@
   <p><strong>安卓版随航</strong> — 将 Android 平板或手机变为 macOS 的纯局域网独立副屏</p>
 </div>
 
-本项目基于 [SideScreen v1.3.0 (MIT)](https://github.com/tranvuongquocdat/SideScreen/tree/1.3.0)（提交 `1b956ec`）进行中文汉化与纯局域网安全改造，完整保留 MIT 开源协议及原作者版权声明。
-
 ---
 
 ## 三无保证
@@ -24,7 +22,7 @@
   - **防外网识别与跨网暴露**：Mac 端仅放行 **RFC 1918 私有局域网 IPv4**（`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`）与 USB 回环（`127.0.0.1`），静默丢弃 VPN 隧道（`utun`/`ipsec`/`ppp`/`tun`/`tap`）及公网来源，不返回任何协议字节。
   - **无外网离线直连**：Android 端移除 `NET_CAPABILITY_INTERNET` 路由限制，平板连接无互联网的纯内网 Wi-Fi 也可完成扫码/输码配对、显示与重连。
   - **纯离线开源扫码**：使用 CameraX + 开源 [ZXing](https://github.com/zxing/zxing) 替换 Google ML Kit，零 Google 服务依赖。
-- **独立应用标识**：包名 / Bundle ID 为 `com.zhangsl.droidcar`，可与原版 Side Screen 同机共存、独立配置。
+- **独立应用标识**：包名 / Bundle ID 为 `com.zhangsl.droidcar`，配置独立存储，互不干扰。
 - **手动更新**：软件内部绝不联网检查更新，如需新版本请通过浏览器手动访问 [GitHub Releases](https://github.com/SymbolLong/DroidCar/releases) 下载安装。
 
 ---
@@ -82,8 +80,7 @@ cd MacHost && swift test
 
 ---
 
-## 致谢与开源协议
+## 开源协议与隐私
 
 - 开源协议：**MIT License**，详见 [LICENSE](./LICENSE)。
 - 隐私说明：详见 [PRIVACY_POLICY.md](./PRIVACY_POLICY.md)。
-- 上游项目：[SideScreen](https://github.com/tranvuongquocdat/SideScreen) v1.3.0 (MIT)，原作者 Tran Vuong Quoc Dat。
