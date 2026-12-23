@@ -1,6 +1,8 @@
-# 安航 (DroidCar)
-
-> **安卓版随航** — 将 Android 平板或手机变为 macOS 的纯局域网独立副屏。
+<div align="center">
+  <img src="resources/logo/droidcar-icon.png" alt="安航 DroidCar" width="112"/>
+  <h1>安航 (DroidCar)</h1>
+  <p><strong>安卓版随航</strong> — 将 Android 平板或手机变为 macOS 的纯局域网独立副屏</p>
+</div>
 
 本项目基于 [SideScreen v1.3.0 (MIT)](https://github.com/tranvuongquocdat/SideScreen/tree/1.3.0)（提交 `1b956ec`）进行中文汉化与纯局域网安全改造，完整保留 MIT 开源协议及原作者版权声明。
 
