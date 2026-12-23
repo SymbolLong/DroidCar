@@ -15,9 +15,59 @@ struct ProfileSettings: Codable, Equatable {
     var quality: String
     var gamingBoost: Bool
     var touchEnabled: Bool
+    /// When true, automatically matches virtual display resolution/HiDPI to the
+    /// connected tablet's optimal native/Retina display config.
+    var autoMatchResolution: Bool = true
     /// Display origin in the arrangement; nil until one was saved.
     var positionX: Int?
     var positionY: Int?
+
+    init(
+        resolution: String,
+        refreshRate: Int,
+        hiDPI: Bool,
+        rotation: Int,
+        flipHorizontal: Bool,
+        flipVertical: Bool,
+        bitrate: Int,
+        quality: String,
+        gamingBoost: Bool,
+        touchEnabled: Bool,
+        autoMatchResolution: Bool = true,
+        positionX: Int?,
+        positionY: Int?
+    ) {
+        self.resolution = resolution
+        self.refreshRate = refreshRate
+        self.hiDPI = hiDPI
+        self.rotation = rotation
+        self.flipHorizontal = flipHorizontal
+        self.flipVertical = flipVertical
+        self.bitrate = bitrate
+        self.quality = quality
+        self.gamingBoost = gamingBoost
+        self.touchEnabled = touchEnabled
+        self.autoMatchResolution = autoMatchResolution
+        self.positionX = positionX
+        self.positionY = positionY
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        resolution = try c.decode(String.self, forKey: .resolution)
+        refreshRate = try c.decode(Int.self, forKey: .refreshRate)
+        hiDPI = try c.decode(Bool.self, forKey: .hiDPI)
+        rotation = try c.decode(Int.self, forKey: .rotation)
+        flipHorizontal = try c.decode(Bool.self, forKey: .flipHorizontal)
+        flipVertical = try c.decode(Bool.self, forKey: .flipVertical)
+        bitrate = try c.decode(Int.self, forKey: .bitrate)
+        quality = try c.decode(String.self, forKey: .quality)
+        gamingBoost = try c.decode(Bool.self, forKey: .gamingBoost)
+        touchEnabled = try c.decode(Bool.self, forKey: .touchEnabled)
+        autoMatchResolution = try c.decodeIfPresent(Bool.self, forKey: .autoMatchResolution) ?? true
+        positionX = try c.decodeIfPresent(Int.self, forKey: .positionX)
+        positionY = try c.decodeIfPresent(Int.self, forKey: .positionY)
+    }
 
     /// Everything the virtual display and its capture are built from. A change
     /// here needs both rebuilt; everything else applies live. Gaming Boost is

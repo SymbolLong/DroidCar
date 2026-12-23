@@ -75,6 +75,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// The effective refresh rate the running pipeline was built with — lets
     /// the refresh-rate observer skip restarts that would change nothing.
     private var lastAppliedRefreshRate: Int?
+    /// Native / sustainable panel dimensions reported by the currently connected tablet.
+    private var lastDetectedTabletSize: (width: Int, height: Int)?
     var isDaemonMode = false // Deprecated: keeping variable for ABI compatibility but unused
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -290,6 +292,26 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { [weak self] resolution in
                 guard let self = self, !self.isSwitchingProfile else { return }
                 self.restartRunningServer(reason: "Resolution changed to \(resolution)")
+            }
+            .store(in: &cancellables)
+
+        settings.$hiDPI
+            .dropFirst()
+            .removeDuplicates()
+            .sink { [weak self] hiDPI in
+                guard let self = self, !self.isSwitchingProfile else { return }
+                self.restartRunningServer(reason: "HiDPI changed to \(hiDPI)")
+            }
+            .store(in: &cancellables)
+
+        settings.$autoMatchResolution
+            .dropFirst()
+            .removeDuplicates()
+            .sink { [weak self] autoMatch in
+                guard let self = self, autoMatch, !self.isSwitchingProfile else { return }
+                Task { @MainActor in
+                    await self.applyAutoResolutionIfConnected()
+                }
             }
             .store(in: &cancellables)
 
@@ -610,7 +632,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
             configureDisplayGeometry(on: streamingServer, for: manager)
             streamingServer?.onPrepareForClient = { [weak self] key, name in
-                guard let self = self, let key = key else { return true }
+                guard let self = self else { return true }
+                let hasReportedSize = self.streamingServer?.clientDecodeLimits != nil
+                    || !(self.streamingServer?.clientDecodeLimitTable?.isEmpty ?? true)
+                guard key != nil || hasReportedSize else { return true }
                 Task { @MainActor in await self.prepareProfile(key: key, name: name) }
                 return false
             }
@@ -647,6 +672,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let self = self else { return }
                 Task { @MainActor in
                     self.settings.clientConnected = false
+                    self.settings.detectedTabletResolution = nil
+                    self.lastDetectedTabletSize = nil
                     self.closeActiveProfile()
                     // Final lastConnected snapshot at the disconnect moment, then
                     // freeze (currentWirelessDevice = nil stops the rolling update
@@ -778,7 +805,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// without a profile starts from the current settings, i.e. the last
     /// profile used.
     @MainActor
-    private func prepareProfile(key: String, name: String) async {
+    private func prepareProfile(key: String?, name: String) async {
         guard let server = streamingServer else { return }
         defer { server.resumeProtocolStartup() }
 
@@ -788,13 +815,41 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         syncCurrentProfile()
 
         let current = settings.profileSettings
-        let stored = deviceProfileStore.profile(id: key)
+        let stored = key.flatMap { deviceProfileStore.profile(id: $0) }
         let displayName = name.isEmpty ? (stored?.name ?? "Tablet") : name
-        activeProfileKey = key
-        deviceProfileStore.save(DeviceProfile(id: key, name: displayName, lastConnected: Date(), settings: stored?.settings ?? current))
 
-        guard let target = stored?.settings, target != current else {
-            debugLog("Profile \(displayName): \(stored == nil ? "new tablet, starting from the last profile" : "matches, nothing to apply")")
+        // Read the connected tablet's reported sustainable panel dimensions.
+        let detected = CodecLimits.budget(
+            limit: server.clientDecodeLimits,
+            table: server.clientDecodeLimitTable,
+            forFps: settings.effectiveRefreshRate
+        )
+        lastDetectedTabletSize = detected
+        if let detected {
+            let landscapeW = max(detected.width, detected.height)
+            let landscapeH = min(detected.width, detected.height)
+            settings.detectedTabletResolution = "\(landscapeW) × \(landscapeH)"
+            debugLog("Detected tablet resolution: \(landscapeW)x\(landscapeH)")
+        } else {
+            settings.detectedTabletResolution = nil
+        }
+
+        var target = stored?.settings ?? current
+        if target.autoMatchResolution,
+           let detected,
+           let rec = DisplayAutoConfig.recommended(panelWidth: detected.width, panelHeight: detected.height) {
+            target.resolution = rec.resolution
+            target.hiDPI = rec.hiDPI
+            debugLog("Auto-matched resolution for \(displayName): \(rec.summaryText)")
+        }
+
+        if let key {
+            activeProfileKey = key
+            deviceProfileStore.save(DeviceProfile(id: key, name: displayName, lastConnected: Date(), settings: target))
+        }
+
+        guard target != current else {
+            debugLog("Profile \(displayName): matches current display (\(target.resolution), hiDPI=\(target.hiDPI))")
             return
         }
 
@@ -803,7 +858,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         settings.apply(target)
 
         if target.displayShape != current.displayShape {
-            debugLog("Profile \(displayName): rebuilding display for \(target.resolution) @ \(target.refreshRate)Hz")
+            debugLog("Profile \(displayName): rebuilding display for \(target.resolution) (hiDPI=\(target.hiDPI)) @ \(target.refreshRate)Hz")
             lastAppliedRefreshRate = settings.effectiveRefreshRate
             do {
                 try await rebuildDisplay(for: server)
@@ -816,6 +871,50 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             if target.positionX != current.positionX || target.positionY != current.positionY {
                 virtualDisplayManager?.restoreDisplayPosition()
             }
+        }
+    }
+
+    /// Re-applies automatic resolution matching immediately when the user turns
+    /// "自动适配平板最佳分辨率" back ON while a tablet is already connected.
+    @MainActor
+    private func applyAutoResolutionIfConnected() async {
+        guard settings.isRunning,
+              settings.autoMatchResolution,
+              let server = streamingServer,
+              let detected = lastDetectedTabletSize,
+              let rec = DisplayAutoConfig.recommended(panelWidth: detected.width, panelHeight: detected.height) else {
+            return
+        }
+        guard settings.resolution != rec.resolution || settings.hiDPI != rec.hiDPI else { return }
+
+        debugLog("Re-enabling auto resolution: switching to \(rec.summaryText)")
+        isSwitchingProfile = true
+        defer { isSwitchingProfile = false }
+        settings.resolution = rec.resolution
+        settings.hiDPI = rec.hiDPI
+        syncCurrentProfile()
+        do {
+            try await rebuildDisplay(for: server)
+            let codec: StreamCodec = server.clientIsAvcOnlyForDisplay ? .h264 : .hevc
+            screenCapture?.negotiate(
+                codec: codec,
+                clientLimit: server.clientDecodeLimits,
+                clientLimitTable: server.clientDecodeLimitTable
+            )
+            let desktop = settings.resolutionSize
+            let enc = screenCapture?.encodeSize(for: codec) ?? desktop
+            server.setDesktopSize(width: desktop.width, height: desktop.height)
+            server.setDisplaySize(
+                width: enc.width,
+                height: enc.height,
+                rotation: settings.rotation,
+                flipHorizontal: settings.flipHorizontal,
+                flipVertical: settings.flipVertical
+            )
+            screenCapture?.requestKeyframeOrReplayCachedFrame(force: true)
+        } catch {
+            debugLog("❌ Auto resolution rebuild failed: \(error) — stopping server")
+            stopServer()
         }
     }
 
@@ -908,6 +1007,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         settings.isRunning = false
         settings.displayCreated = false
         settings.clientConnected = false
+        settings.detectedTabletResolution = nil
+        lastDetectedTabletSize = nil
         settings.currentWirelessDevice = nil
         settings.currentFPS = 0
         settings.currentBitrate = 0

@@ -66,7 +66,9 @@ enum StatusDetector {
             return cached
         }
         let candidatePaths = [
+            "/opt/homebrew/share/android-commandlinetools/platform-tools/adb",
             "/opt/homebrew/bin/adb",
+            "/usr/local/platform-tools/adb",
             "/usr/local/bin/adb",
             "\(NSHomeDirectory())/Library/Android/sdk/platform-tools/adb"
         ]

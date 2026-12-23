@@ -552,10 +552,49 @@ struct SettingsView: View {
         // Display Configuration
         FrostedGroupBox(title: "分辨率与方向", icon: "slider.horizontal.3") {
             VStack(alignment: .leading, spacing: 16) {
+                // Auto resolution matching toggle
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                Text("自动适配平板最佳分辨率")
+                                    .font(.system(size: 12, weight: .medium))
+                                Text(settings.autoMatchResolution ? "自动" : "手动")
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .foregroundColor(settings.autoMatchResolution ? .green : .orange)
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 1)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                            .fill((settings.autoMatchResolution ? Color.green : Color.orange).opacity(0.14))
+                                    )
+                            }
+                            if let detected = settings.detectedTabletResolution {
+                                Text("已识别平板：\(detected) · \(settings.autoMatchResolution ? "已按最佳效果自动配置" : "当前使用下方手动分辨率")")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.secondary)
+                            } else {
+                                Text("连上平板后自动识别其原生分辨率与解码能力；下方仍可随时手动调节。")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                        Spacer()
+                        Toggle("", isOn: $settings.autoMatchResolution)
+                            .toggleStyle(.switch)
+                            .controlSize(.mini)
+                    }
+                    .padding(10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(Color.primary.opacity(0.04))
+                    )
+                }
+
                 // Resolution
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text("分辨率")
+                        Text("手动分辨率（当前：\(settings.resolution.replacingOccurrences(of: "x", with: " × "))）")
                             .font(.system(size: 11))
                             .foregroundColor(.secondary)
                         Spacer()
@@ -599,14 +638,14 @@ struct SettingsView: View {
 
                                     ForEach(group.resolutions, id: \.self) { res in
                                         ResolutionRow(resolution: res, isSelected: settings.resolution == res) {
-                                            settings.resolution = res
+                                            settings.selectManualResolution(res)
                                         }
                                     }
                                 }
                             } else {
                                 ForEach(DisplaySettings.commonResolutions, id: \.self) { res in
                                     ResolutionRow(resolution: res, isSelected: settings.resolution == res) {
-                                        settings.resolution = res
+                                        settings.selectManualResolution(res)
                                     }
                                 }
                                 // Current selection from the full list or a custom
@@ -641,6 +680,7 @@ struct SettingsView: View {
                                       let h = customHeightValue else { return }
                                 settings.customWidth = w
                                 settings.customHeight = h
+                                settings.autoMatchResolution = false
                                 settings.applyCustomResolution()
                             }
                             .buttonStyle(.bordered)
@@ -670,10 +710,15 @@ struct SettingsView: View {
                             .foregroundColor(.secondary.opacity(0.7))
                     }
                     Spacer()
-                    Toggle("", isOn: $settings.hiDPI)
-                        .toggleStyle(.switch)
-                        .controlSize(.mini)
-                        .disabled(settings.isRunning)
+                    Toggle("", isOn: Binding(
+                        get: { settings.hiDPI },
+                        set: { newValue in
+                            settings.autoMatchResolution = false
+                            settings.hiDPI = newValue
+                        }
+                    ))
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
                 }
 
                 // Rotation
@@ -1521,6 +1566,9 @@ class DisplaySettings: ObservableObject {
     private let defaults = UserDefaults.standard
     private let keyPrefix = "DroidCar_"
 
+    @Published var autoMatchResolution: Bool {
+        didSet { save("autoMatchResolution", autoMatchResolution) }
+    }
     @Published var resolution: String {
         didSet { save("resolution", resolution) }
     }
@@ -1576,6 +1624,8 @@ class DisplaySettings: ObservableObject {
     // Runtime state (not persisted)
     @Published var displayCreated = false
     @Published var clientConnected = false
+    /// Physical/sustainable resolution reported by the connected tablet (e.g. "1920 × 1200").
+    @Published var detectedTabletResolution: String?
     /// Device name of the wireless client currently streaming (nil when none).
     /// WirelessSection reads this to show a "Connected" badge on the matching row.
     @Published var currentWirelessDevice: String?
@@ -1603,6 +1653,7 @@ class DisplaySettings: ObservableObject {
     var onToggleServer: (() -> Void)?
 
     init() {
+        self.autoMatchResolution = defaults.object(forKey: keyPrefix + "autoMatchResolution") as? Bool ?? true
         self.resolution = defaults.string(forKey: keyPrefix + "resolution") ?? "1920x1200"
         self.refreshRate = defaults.object(forKey: keyPrefix + "refreshRate") as? Int ?? 60  // Default: 60 — balanced for most tablets. 120 may saturate high-res panel pipelines.
         self.hiDPI = defaults.bool(forKey: keyPrefix + "hiDPI")
@@ -1647,6 +1698,7 @@ class DisplaySettings: ObservableObject {
             quality: quality,
             gamingBoost: gamingBoost,
             touchEnabled: touchEnabled,
+            autoMatchResolution: autoMatchResolution,
             positionX: hasPosition ? defaults.integer(forKey: keyPrefix + "positionX") : nil,
             positionY: hasPosition ? defaults.integer(forKey: keyPrefix + "positionY") : nil
         )
@@ -1655,6 +1707,7 @@ class DisplaySettings: ObservableObject {
     /// Make `profile` the current settings. Only changed values are assigned,
     /// so observers fire just for what actually differs.
     func apply(_ profile: ProfileSettings) {
+        if autoMatchResolution != profile.autoMatchResolution { autoMatchResolution = profile.autoMatchResolution }
         if resolution != profile.resolution { resolution = profile.resolution }
         if refreshRate != profile.refreshRate { refreshRate = profile.refreshRate }
         if hiDPI != profile.hiDPI { hiDPI = profile.hiDPI }
@@ -1722,18 +1775,24 @@ class DisplaySettings: ObservableObject {
         return gamingBoost ? 120 : refreshRate
     }
 
+    func selectManualResolution(_ res: String) {
+        autoMatchResolution = false
+        resolution = res
+    }
+
     func toggleServer() {
         onToggleServer?()
     }
 
     func resetToDefaults() {
-        let keys = ["resolution", "refreshRate", "hiDPI", "bitrate", "quality",
+        let keys = ["autoMatchResolution", "resolution", "refreshRate", "hiDPI", "bitrate", "quality",
                     "gamingBoost", "port", "rotation", "flipHorizontal", "flipVertical", "showAllResolutions",
                     "customWidth", "customHeight", "touchEnabled", "autoStartStreamingOnLaunch", "startupMode"]
         for key in keys {
             defaults.removeObject(forKey: keyPrefix + key)
         }
 
+        autoMatchResolution = true
         resolution = "1920x1200"
         refreshRate = 120  // Default: highest FPS
         hiDPI = false

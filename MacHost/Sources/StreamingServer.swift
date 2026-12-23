@@ -260,6 +260,7 @@ class StreamingServer {
     private var waitingForSyncFrame = false
     private var clientSupportsFrameMetadata = false
     private var clientIsAvcOnly = false
+    var clientIsAvcOnlyForDisplay: Bool { clientIsAvcOnly }
     /// Max decode size reported by the connected client (issue #41).
     private(set) var clientDecodeLimits: (width: Int, height: Int)?
     /// Sustainable decode size per frame rate (type 14), keyed by fps.
