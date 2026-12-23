@@ -153,6 +153,7 @@ struct SettingsView: View {
                         Text(pane.title)
                             .font(.system(size: 22, weight: .bold, design: .rounded))
                         Spacer(minLength: 0)
+                        ServerStatusHeaderButton(settings: settings)
                     }
                     .padding(.horizontal, 20)
                     .frame(minWidth: Self.contentWidth, maxWidth: .infinity)
@@ -264,59 +265,6 @@ struct SettingsView: View {
             .padding(.vertical, 12)
 
             Spacer(minLength: 0)
-
-            // Footer: Start/Stop and the running capsule.
-            VStack(spacing: 0) {
-                Rectangle()
-                    .fill(Color.primary.opacity(0.06))
-                    .frame(height: 1)
-
-                VStack(spacing: 10) {
-                    if settings.isRunning {
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(Color.green)
-                                .frame(width: 8, height: 8)
-                                .overlay {
-                                    Circle()
-                                        .stroke(Color.green.opacity(0.3), lineWidth: 2)
-                                        .scaleEffect(1.5)
-                                }
-                            Text("运行中 · 端口 " + String(settings.port))
-                                .font(.system(size: 12))
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background {
-                            Capsule().fill(.ultraThinMaterial)
-                                .overlay {
-                                    Capsule().strokeBorder(Color.green.opacity(0.2), lineWidth: 1)
-                                }
-                        }
-                        .transition(.scale.combined(with: .opacity))
-                    }
-
-                    Button(action: {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                            settings.toggleServer()
-                        }
-                    }) {
-                        HStack(spacing: 6) {
-                            Image(systemName: settings.isRunning ? "stop.fill" : "play.fill")
-                                .font(.system(size: 12))
-                            Text(settings.isRunning ? "停止服务" : "启动服务")
-                                .font(.system(size: 13, weight: .medium))
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(settings.isRunning ? .red : .accentColor)
-                    .controlSize(.large)
-                    .disabled(!settings.hasScreenRecordingPermission)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-            }
         }
         .background(.ultraThinMaterial)
     }
@@ -549,178 +497,192 @@ struct SettingsView: View {
             }
         }
 
-        // Display Configuration
-        FrostedGroupBox(title: "分辨率与方向", icon: "slider.horizontal.3") {
-            VStack(alignment: .leading, spacing: 16) {
+        // Resolution
+        FrostedGroupBox(title: "分辨率", icon: "slider.horizontal.3") {
+            VStack(alignment: .leading, spacing: 14) {
                 // Auto resolution matching toggle
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 6) {
-                                Text("自动适配平板最佳分辨率")
-                                    .font(.system(size: 12, weight: .medium))
-                                Text(settings.autoMatchResolution ? "自动" : "手动")
-                                    .font(.system(size: 9, weight: .semibold))
-                                    .foregroundColor(settings.autoMatchResolution ? .green : .orange)
-                                    .padding(.horizontal, 5)
-                                    .padding(.vertical, 1)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                            .fill((settings.autoMatchResolution ? Color.green : Color.orange).opacity(0.14))
-                                    )
-                            }
-                            if let detected = settings.detectedTabletResolution {
-                                Text("已识别平板：\(detected) · \(settings.autoMatchResolution ? "已按最佳效果自动配置" : "当前使用下方手动分辨率")")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(.secondary)
-                            } else {
-                                Text("连上平板后自动识别其原生分辨率与解码能力；下方仍可随时手动调节。")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(.secondary)
-                            }
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Text("自动适配平板最佳分辨率")
+                                .font(.system(size: 12, weight: .medium))
+                            Text(settings.autoMatchResolution ? "自动" : "手动")
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundColor(settings.autoMatchResolution ? .green : .orange)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                        .fill((settings.autoMatchResolution ? Color.green : Color.orange).opacity(0.14))
+                                )
                         }
-                        Spacer()
-                        Toggle("", isOn: $settings.autoMatchResolution)
-                            .toggleStyle(.switch)
-                            .controlSize(.mini)
+                        if settings.autoMatchResolution {
+                            if let detected = settings.detectedTabletResolution {
+                                Text("已识别平板：\(detected) · 当前自动输出 \(settings.resolution.replacingOccurrences(of: "x", with: " × "))\(settings.hiDPI ? " (HiDPI)" : "")，关闭开关可手动调节。")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            } else {
+                                Text("连上平板后自动识别原生分辨率与解码能力（当前 \(settings.resolution.replacingOccurrences(of: "x", with: " × "))）；关闭开关可手动调节。")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        } else {
+                            Text(settings.detectedTabletResolution.map { "已识别平板：\($0) · 当前使用下方手动配置" } ?? "已关闭自动适配，请在下方选择分辨率或开启 HiDPI。")
+                                .font(.system(size: 10))
+                                .foregroundColor(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
-                    .padding(10)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(Color.primary.opacity(0.04))
-                    )
+                    Spacer()
+                    Toggle("", isOn: $settings.autoMatchResolution)
+                        .toggleStyle(.switch)
+                        .controlSize(.mini)
                 }
+                .padding(10)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.primary.opacity(0.04))
+                )
 
-                // Resolution
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text("手动分辨率（当前：\(settings.resolution.replacingOccurrences(of: "x", with: " × "))）")
-                            .font(.system(size: 11))
-                            .foregroundColor(.secondary)
-                        Spacer()
-                        Toggle("显示全部", isOn: $settings.showAllResolutions)
-                            .toggleStyle(.switch)
-                            .controlSize(.mini)
-                    }
+                // Manual Resolution & HiDPI (shown only when auto-match is OFF)
+                if !settings.autoMatchResolution {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("手动分辨率（当前：\(settings.resolution.replacingOccurrences(of: "x", with: " × "))）")
+                                .font(.system(size: 11))
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Toggle("显示全部", isOn: $settings.showAllResolutions)
+                                .toggleStyle(.switch)
+                                .controlSize(.mini)
+                        }
 
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 0) {
-                            if settings.showAllResolutions {
-                                // Custom (Apply) values aren't in any preset group —
-                                // surface them so the selection is visible in the list.
-                                if !DisplaySettings.allResolutions.contains(settings.resolution) {
-                                    HStack(spacing: 6) {
-                                        Text("自定义")
-                                            .font(.system(size: 11, weight: .semibold))
-                                        Text("手动设置")
-                                            .font(.system(size: 10))
-                                            .foregroundColor(.secondary)
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 0) {
+                                if settings.showAllResolutions {
+                                    // Custom (Apply) values aren't in any preset group —
+                                    // surface them so the selection is visible in the list.
+                                    if !DisplaySettings.allResolutions.contains(settings.resolution) {
+                                        HStack(spacing: 6) {
+                                            Text("自定义")
+                                                .font(.system(size: 11, weight: .semibold))
+                                            Text("手动设置")
+                                                .font(.system(size: 10))
+                                                .foregroundColor(.secondary)
+                                        }
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 6)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .background(Color.primary.opacity(0.03))
+
+                                        ResolutionRow(resolution: settings.resolution, isSelected: true) {}
                                     }
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 6)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(Color.primary.opacity(0.03))
+                                    ForEach(DisplaySettings.resolutionGroups) { group in
+                                        HStack(spacing: 6) {
+                                            Text(group.name)
+                                                .font(.system(size: 11, weight: .semibold))
+                                            Text(group.ratio)
+                                                .font(.system(size: 10))
+                                                .foregroundColor(.secondary)
+                                        }
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 6)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .background(Color.primary.opacity(0.03))
 
-                                    ResolutionRow(resolution: settings.resolution, isSelected: true) {}
-                                }
-                                ForEach(DisplaySettings.resolutionGroups) { group in
-                                    HStack(spacing: 6) {
-                                        Text(group.name)
-                                            .font(.system(size: 11, weight: .semibold))
-                                        Text(group.ratio)
-                                            .font(.system(size: 10))
-                                            .foregroundColor(.secondary)
+                                        ForEach(group.resolutions, id: \.self) { res in
+                                            ResolutionRow(resolution: res, isSelected: settings.resolution == res) {
+                                                settings.selectManualResolution(res)
+                                            }
+                                        }
                                     }
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 6)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(Color.primary.opacity(0.03))
-
-                                    ForEach(group.resolutions, id: \.self) { res in
+                                } else {
+                                    ForEach(DisplaySettings.commonResolutions, id: \.self) { res in
                                         ResolutionRow(resolution: res, isSelected: settings.resolution == res) {
                                             settings.selectManualResolution(res)
                                         }
                                     }
-                                }
-                            } else {
-                                ForEach(DisplaySettings.commonResolutions, id: \.self) { res in
-                                    ResolutionRow(resolution: res, isSelected: settings.resolution == res) {
-                                        settings.selectManualResolution(res)
+                                    // Current selection from the full list or a custom
+                                    // Apply — keep it visible in the compact list too.
+                                    if !DisplaySettings.commonResolutions.contains(settings.resolution) {
+                                        ResolutionRow(resolution: settings.resolution, isSelected: true) {}
                                     }
                                 }
-                                // Current selection from the full list or a custom
-                                // Apply — keep it visible in the compact list too.
-                                if !DisplaySettings.commonResolutions.contains(settings.resolution) {
-                                    ResolutionRow(resolution: settings.resolution, isSelected: true) {}
+                            }
+                        }
+                        .frame(height: settings.showAllResolutions ? 180 : 140)
+                        .background(.ultraThinMaterial)
+                        .cornerRadius(8)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .strokeBorder(Color.primary.opacity(0.1), lineWidth: 1)
+                        )
+
+                        if settings.showAllResolutions {
+                            HStack(spacing: 8) {
+                                TextField("宽", text: $customWidthText)
+                                    .textFieldStyle(.roundedBorder)
+                                    .frame(width: 70)
+                                Text("x")
+                                    .foregroundColor(.secondary)
+                                TextField("高", text: $customHeightText)
+                                    .textFieldStyle(.roundedBorder)
+                                    .frame(width: 70)
+                                Button("应用") {
+                                    guard customResolutionValid,
+                                          let w = customWidthValue,
+                                          let h = customHeightValue else { return }
+                                    settings.customWidth = w
+                                    settings.customHeight = h
+                                    settings.autoMatchResolution = false
+                                    settings.applyCustomResolution()
                                 }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                                .disabled(!customResolutionValid)
+                            }
+                            .onAppear {
+                                customWidthText = String(settings.customWidth)
+                                customHeightText = String(settings.customHeight)
+                            }
+                            if !customResolutionValid {
+                                Text("支持范围：640–7680 × 480–4320")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.orange)
                             }
                         }
                     }
-                    .frame(height: settings.showAllResolutions ? 180 : 140)
-                    .background(.ultraThinMaterial)
-                    .cornerRadius(8)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .strokeBorder(Color.primary.opacity(0.1), lineWidth: 1)
-                    )
 
-                    if settings.showAllResolutions {
-                        HStack(spacing: 8) {
-                            TextField("宽", text: $customWidthText)
-                                .textFieldStyle(.roundedBorder)
-                                .frame(width: 70)
-                            Text("x")
+                    // HiDPI (Retina)
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("HiDPI（视网膜缩放）")
+                                .font(.system(size: 11))
                                 .foregroundColor(.secondary)
-                            TextField("高", text: $customHeightText)
-                                .textFieldStyle(.roundedBorder)
-                                .frame(width: 70)
-                            Button("应用") {
-                                guard customResolutionValid,
-                                      let w = customWidthValue,
-                                      let h = customHeightValue else { return }
-                                settings.customWidth = w
-                                settings.customHeight = h
-                                settings.autoMatchResolution = false
-                                settings.applyCustomResolution()
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                            .disabled(!customResolutionValid)
-                        }
-                        .onAppear {
-                            customWidthText = String(settings.customWidth)
-                            customHeightText = String(settings.customHeight)
-                        }
-                        if !customResolutionValid {
-                            Text("支持范围：640–7680 × 480–4320")
+                            Text("以 2× 分辨率渲染使文字更清晰，会增加带宽与功耗。")
                                 .font(.system(size: 10))
-                                .foregroundColor(.orange)
+                                .foregroundColor(.secondary.opacity(0.7))
                         }
+                        Spacer()
+                        Toggle("", isOn: Binding(
+                            get: { settings.hiDPI },
+                            set: { newValue in
+                                settings.autoMatchResolution = false
+                                settings.hiDPI = newValue
+                            }
+                        ))
+                        .toggleStyle(.switch)
+                        .controlSize(.mini)
                     }
                 }
+            }
+        }
 
-                // HiDPI (Retina)
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("HiDPI（视网膜缩放）")
-                            .font(.system(size: 11))
-                            .foregroundColor(.secondary)
-                        Text("以 2× 分辨率渲染使文字更清晰，会增加带宽与功耗。")
-                            .font(.system(size: 10))
-                            .foregroundColor(.secondary.opacity(0.7))
-                    }
-                    Spacer()
-                    Toggle("", isOn: Binding(
-                        get: { settings.hiDPI },
-                        set: { newValue in
-                            settings.autoMatchResolution = false
-                            settings.hiDPI = newValue
-                        }
-                    ))
-                    .toggleStyle(.switch)
-                    .controlSize(.mini)
-                }
-
+        // Orientation & Mirroring
+        FrostedGroupBox(title: "方向", icon: "rotate.right") {
+            VStack(alignment: .leading, spacing: 12) {
                 // Rotation
                 VStack(alignment: .leading, spacing: 8) {
                     Text("画面旋转")
@@ -768,56 +730,54 @@ struct SettingsView: View {
                             .font(.system(size: 10))
                             .foregroundColor(.accentColor)
                     }
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("水平翻转")
-                                    .font(.system(size: 11))
-                                    .foregroundColor(.secondary)
-                                Text("左右镜像画面")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(.secondary.opacity(0.7))
-                            }
-                            Spacer()
-                            Toggle("", isOn: $settings.flipHorizontal)
-                                .toggleStyle(.switch)
-                                .controlSize(.mini)
-                        }
-
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("垂直翻转")
-                                    .font(.system(size: 11))
-                                    .foregroundColor(.secondary)
-                                Text("上下镜像画面")
-                                    .font(.system(size: 10))
-                                    .foregroundColor(.secondary.opacity(0.7))
-                            }
-                            Spacer()
-                            Toggle("", isOn: $settings.flipVertical)
-                                .toggleStyle(.switch)
-                                .controlSize(.mini)
-                        }
-                    }
-                    .padding(.top, 4)
-
-                    HStack {
-                        Spacer()
-                        Button(action: {
-                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.displays?displayArrangement")!)
-                        }) {
-                            HStack(spacing: 4) {
-                                Image(systemName: "rectangle.connected.to.line.below")
-                                Text("排列显示器…")
-                            }
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                    }
-                    .padding(.top, 10)
                 }
 
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("水平翻转")
+                                .font(.system(size: 11))
+                                .foregroundColor(.secondary)
+                            Text("左右镜像画面")
+                                .font(.system(size: 10))
+                                .foregroundColor(.secondary.opacity(0.7))
+                        }
+                        Spacer()
+                        Toggle("", isOn: $settings.flipHorizontal)
+                            .toggleStyle(.switch)
+                            .controlSize(.mini)
+                    }
+
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("垂直翻转")
+                                .font(.system(size: 11))
+                                .foregroundColor(.secondary)
+                            Text("上下镜像画面")
+                                .font(.system(size: 10))
+                                .foregroundColor(.secondary.opacity(0.7))
+                        }
+                        Spacer()
+                        Toggle("", isOn: $settings.flipVertical)
+                            .toggleStyle(.switch)
+                            .controlSize(.mini)
+                    }
+                }
+                .padding(.top, 2)
+
+                HStack {
+                    Spacer()
+                    Button(action: {
+                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.displays?displayArrangement")!)
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "rectangle.connected.to.line.below")
+                            Text("排列显示器…")
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
             }
         }
 
@@ -1023,7 +983,7 @@ struct SettingsView: View {
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                     Spacer()
-                    TextField("端口", value: $settings.port, format: .number)
+                    TextField("端口", value: $settings.port, format: .number.grouping(.never))
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 80)
                         .disabled(settings.isRunning)
@@ -1230,6 +1190,93 @@ struct SettingsView: View {
 
 // MARK: - Supporting Views
 
+/// Compact top-right Start/Stop status button: icon + semantic color + hover tooltip.
+struct ServerStatusHeaderButton: View {
+    @ObservedObject var settings: DisplaySettings
+    @State private var hovering = false
+
+    private var tooltipText: String {
+        if !settings.hasScreenRecordingPermission {
+            return "请先授予屏幕录制权限后再启动服务"
+        }
+        if settings.isRunning {
+            let state = settings.clientConnected ? "已连接平板" : "等待连接"
+            return "服务运行中（\(state) · 端口 \(settings.port)）· 点击停止服务"
+        }
+        return "服务已停止 · 点击启动服务"
+    }
+
+    private var iconColor: Color {
+        if !settings.hasScreenRecordingPermission {
+            return .orange.opacity(0.8)
+        }
+        return settings.isRunning ? .green : (hovering ? .accentColor : .secondary)
+    }
+
+    private var fillColor: Color {
+        if !settings.hasScreenRecordingPermission {
+            return .orange.opacity(0.10)
+        }
+        if settings.isRunning {
+            return .green.opacity(hovering ? 0.26 : 0.16)
+        }
+        return Color.primary.opacity(hovering ? 0.12 : 0.06)
+    }
+
+    private var strokeColor: Color {
+        if !settings.hasScreenRecordingPermission {
+            return .orange.opacity(0.30)
+        }
+        if settings.isRunning {
+            return .green.opacity(0.45)
+        }
+        return Color.primary.opacity(hovering ? 0.24 : 0.12)
+    }
+
+    var body: some View {
+        Button(action: {
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
+                settings.toggleServer()
+            }
+        }) {
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: "power")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(iconColor)
+                    .frame(width: 34, height: 34)
+                    .background {
+                        Circle()
+                            .fill(fillColor)
+                            .overlay {
+                                Circle()
+                                    .strokeBorder(strokeColor, lineWidth: 1)
+                            }
+                    }
+
+                if settings.isRunning {
+                    Circle()
+                        .fill(Color.green)
+                        .frame(width: 8, height: 8)
+                        .overlay {
+                            Circle()
+                                .stroke(Color(nsColor: .windowBackgroundColor), lineWidth: 1.5)
+                        }
+                        .offset(x: 1, y: -1)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!settings.hasScreenRecordingPermission)
+        .opacity(settings.hasScreenRecordingPermission ? 1.0 : 0.7)
+        .scaleEffect(hovering && settings.hasScreenRecordingPermission ? 1.06 : 1.0)
+        .animation(.easeInOut(duration: 0.15), value: hovering)
+        .onHover { hovering = $0 }
+        .help(tooltipText)
+    }
+}
+
 /// The small "LAN" mark next to the app name.
 struct LanBadge: View {
     var body: some View {
@@ -1374,19 +1421,13 @@ struct AboutContent: View {
                         .font(.system(size: 11, design: .monospaced))
                         .textSelection(.enabled)
                         .padding(.top, 2)
+                    Text("• 开源致谢：\(AppInfo.upstreamCredit) · 原作者 Tran Vuong Quoc Dat")
+                        .padding(.top, 2)
                 }
                 .font(.system(size: 11))
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             }
-
-            HStack(spacing: 4) {
-                Spacer()
-                Text("\(AppInfo.upstreamCredit) · 原作者 Tran Vuong Quoc Dat")
-                Spacer()
-            }
-            .font(.system(size: 11))
-            .foregroundColor(.secondary)
         }
     }
 }
