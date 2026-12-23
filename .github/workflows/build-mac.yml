@@ -12,11 +12,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Test
+        run: |
+          cd MacHost
+          swift test
+
       - name: Build (Universal Binary)
         run: |
           cd MacHost
           swift build -c release --arch arm64 --arch x86_64
-          lipo -archs "$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/SideScreen"
+          lipo -archs "$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/DroidCar"
 
       - name: Lint
         run: |
