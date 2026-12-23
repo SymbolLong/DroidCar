@@ -72,8 +72,11 @@ cd MacHost && swift test
 
 安航（DroidCar）坚持免费开源（MIT），不设任何收费功能或特权限制。如果本项目的汉化、纯局域网改造与持续维护帮到了你，欢迎点个 **Star** 或自愿赞助一杯咖啡（完全自愿，不影响任何功能使用）：
 
+| 微信赞赏 | 支付宝赞赏 |
+| :---: | :---: |
+| <img src="resources/donate/wechat.png" alt="微信赞赏码" width="200"/> | <img src="resources/donate/alipay.png" alt="支付宝赞赏码" width="200"/> |
+
 - GitHub Sponsors：[@SymbolLong](https://github.com/sponsors/SymbolLong)
-<!-- 如需添加微信/支付宝赞赏码，可将图片放入 resources/donate/ 后在此处引用 -->
 
 ---
 
