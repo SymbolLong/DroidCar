@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.SurfaceTexture
@@ -24,13 +25,14 @@ import android.view.SurfaceHolder
 import android.view.TextureView
 import android.view.View
 import android.view.Window
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.slider.Slider
@@ -107,10 +109,7 @@ class MainActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         // Enable edge-to-edge display (draw behind system bars and cutout)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.attributes.layoutInDisplayCutoutMode =
-                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        }
+        applyCutoutMode(window)
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -262,47 +261,41 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * Enable fullscreen immersive mode
-     * Uses modern WindowInsets API on Android R+ for better system compatibility
-     * Also handles display cutout (notch) to use full screen area
-     */
-    private fun enableFullscreenMode() {
-        // Ensure we draw behind the cutout
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.attributes.layoutInDisplayCutoutMode =
-                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        }
-
+    private fun applyCutoutMode(targetWindow: Window) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.let { controller ->
-                controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
-                controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = (
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                    or View.SYSTEM_UI_FLAG_FULLSCREEN
-                    or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                    or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                    or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            )
+            targetWindow.attributes.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            targetWindow.attributes.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
     }
 
     /**
-     * Disable fullscreen mode (when disconnected)
+     * Enable strict fullscreen immersive mode across the entire app (API 26–36).
+     * Hides status bar, navigation bar, caption bar, and Android 12L+ tablet taskbar,
+     * and extends cleanly into display cutouts on both short and long edges.
      */
-    private fun disableFullscreenMode() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.insetsController?.show(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+    private fun enableFullscreenMode(targetWindow: Window = window) {
+        applyCutoutMode(targetWindow)
+        WindowCompat.setDecorFitsSystemWindows(targetWindow, false)
+        WindowInsetsControllerCompat(targetWindow, targetWindow.decorView).apply {
+            systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            enableFullscreenMode()
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        enableFullscreenMode()
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -513,7 +506,7 @@ class MainActivity : AppCompatActivity() {
         // Recreate the surface so the last demo frame doesn't linger behind the panel
         binding.surfaceView.visibility = View.GONE
         binding.surfaceView.post { binding.surfaceView.visibility = View.VISIBLE }
-        disableFullscreenMode()
+        enableFullscreenMode()
         resetOrientationToSensor()
     }
 
@@ -836,7 +829,9 @@ class MainActivity : AppCompatActivity() {
             dialog.dismiss()
         }
 
+        dialog.setOnDismissListener { enableFullscreenMode() }
         dialog.show()
+        dialog.window?.let { enableFullscreenMode(it) }
 
         // Full width; the height follows the content. Android keeps such a window inside
         // the visible screen and measures it again after a rotation, so the list always
@@ -1251,7 +1246,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 } else {
                     stopPingTimer()
-                    disableFullscreenMode()
+                    enableFullscreenMode()
                     resetOrientationToSensor()
                     binding.settingsPanel.visibility = View.VISIBLE
                     binding.settingsButton.visibility = View.GONE
@@ -1529,8 +1524,8 @@ class MainActivity : AppCompatActivity() {
                             // Stop ping timer
                             stopPingTimer()
 
-                            // Exit fullscreen mode when disconnected
-                            disableFullscreenMode()
+                            // Keep immersive fullscreen even when disconnected
+                            enableFullscreenMode()
 
                             // Reset to follow device sensor when disconnected
                             resetOrientationToSensor()
@@ -1776,6 +1771,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        enableFullscreenMode()
         // No online update check: DroidCar is strictly offline/LAN-only.
     }
 
