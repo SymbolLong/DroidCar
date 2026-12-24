@@ -998,6 +998,14 @@ class StreamingServer {
         inputBuffer.removeSubrange(inputBuffer.startIndex..<endIndex)
     }
 
+    /// True while a client connection has completed startup and can receive frames.
+    var isReadyForFrames: Bool { !isStopped && connection != nil && connectionReady }
+    /// True when the connected client advertised modern handshake metadata or identity
+    /// (distinguishes real DroidCar sessions from short-lived USB checklist probes).
+    var hasClientHandshakeMetadata: Bool { clientSupportsFrameMetadata || clientIdentity != nil }
+    private var pendingSends: Int32 = 0
+    private static let maxPendingSends: Int32 = 4
+
     func sendFrame(_ data: Data, timestamp: UInt64, isKeyframe: Bool = false) {
         guard let connection = connection, !isStopped, connectionReady else { return }
 
@@ -1012,16 +1020,26 @@ class StreamingServer {
             debugLog("First keyframe sent to new client")
         }
 
-        // No frame-age dropping or backpressure — send everything immediately.
-        // The encode queue depth limit (2 pending) in ScreenCapture handles flow control.
+        // Bounded in-flight send backpressure: never let slow Wi-Fi accumulate
+        // unbounded frame packets in memory (keyframes always pass through).
+        let inFlight = OSAtomicAdd32(0, &pendingSends)
+        if !isKeyframe && inFlight >= Self.maxPendingSends {
+            droppedFrames += 1
+            return
+        }
+
+        OSAtomicIncrement32(&pendingSends)
         frameQueue.async { [weak self] in
             guard let self = self else { return }
 
             let packet = self.makeFramePacket(data, timestamp: timestamp, isKeyframe: isKeyframe)
 
-            connection.send(content: packet, completion: .contentProcessed { error in
-                if error != nil {
-                    self.droppedFrames += 1
+            connection.send(content: packet, completion: .contentProcessed { [weak self] error in
+                if let self = self {
+                    OSAtomicDecrement32(&self.pendingSends)
+                    if error != nil {
+                        self.droppedFrames += 1
+                    }
                 }
             })
 

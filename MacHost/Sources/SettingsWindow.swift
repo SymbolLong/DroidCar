@@ -710,20 +710,20 @@ struct SettingsView: View {
                     }
 
                     HStack(spacing: 6) {
-                        BitrateButton(label: "100", value: 100, currentValue: settings.bitrate, disabled: settings.gamingBoost) {
-                            settings.bitrate = 100
+                        BitrateButton(label: "40", value: 40, currentValue: settings.bitrate, disabled: settings.gamingBoost) {
+                            settings.bitrate = 40
+                        }
+                        BitrateButton(label: "80", value: 80, currentValue: settings.bitrate, disabled: settings.gamingBoost) {
+                            settings.bitrate = 80
+                        }
+                        BitrateButton(label: "150", value: 150, currentValue: settings.bitrate, disabled: settings.gamingBoost) {
+                            settings.bitrate = 150
                         }
                         BitrateButton(label: "300", value: 300, currentValue: settings.bitrate, disabled: settings.gamingBoost) {
                             settings.bitrate = 300
                         }
-                        BitrateButton(label: "500", value: 500, currentValue: settings.bitrate, disabled: settings.gamingBoost) {
-                            settings.bitrate = 500
-                        }
                         BitrateButton(label: "1000", value: 1000, currentValue: settings.bitrate, disabled: settings.gamingBoost) {
                             settings.bitrate = 1000
-                        }
-                        BitrateButton(label: "2000", value: 2000, currentValue: settings.bitrate, disabled: settings.gamingBoost) {
-                            settings.bitrate = 2000
                         }
                     }
 
@@ -1776,7 +1776,7 @@ class DisplaySettings: ObservableObject {
         self.resolution = defaults.string(forKey: keyPrefix + "resolution") ?? "1920x1200"
         self.refreshRate = defaults.object(forKey: keyPrefix + "refreshRate") as? Int ?? 60  // Default: 60 — balanced for most tablets. 120 may saturate high-res panel pipelines.
         self.hiDPI = defaults.bool(forKey: keyPrefix + "hiDPI")
-        self.bitrate = defaults.object(forKey: keyPrefix + "bitrate") as? Int ?? 1000  // Default: 1000 Mbps
+        self.bitrate = defaults.object(forKey: keyPrefix + "bitrate") as? Int ?? 80  // Default: 80 Mbps (crisp H.265 with low burst power)
         self.quality = defaults.string(forKey: keyPrefix + "quality") ?? "ultralow"  // Default: fastest encoding
         self.gamingBoost = defaults.bool(forKey: keyPrefix + "gamingBoost")
         // Default port 54321 (was 8888 in <=0.7.1; 8888 collides with jupyter/splunk/HP printers).
@@ -1913,9 +1913,9 @@ class DisplaySettings: ObservableObject {
 
         autoMatchResolution = true
         resolution = "1920x1200"
-        refreshRate = 120  // Default: highest FPS
+        refreshRate = 60  // Default: balanced 60 Hz
         hiDPI = false
-        bitrate = 1000  // Default: 1000 Mbps
+        bitrate = 80  // Default: 80 Mbps
         quality = "ultralow"  // Default: fastest encoding
         gamingBoost = false
         port = 54321

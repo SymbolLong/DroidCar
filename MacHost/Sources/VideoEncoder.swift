@@ -110,10 +110,9 @@ class VideoEncoder {
     /// wraps it beyond that (5000 Mbps is stored as 705 Mbps). The slider
     /// goes to 5000, so cap at the largest value it accepts.
     static func averageBitRateBps(bitrateMbps: Int, gamingBoost: Bool) -> Int {
-        // Dynamic bitrate - remove strict rate limiting for smoother streaming
-        // All-intra needs higher bitrate for text sharpness
-        // USB-C supports 5Gbps, so 80-100Mbps is fine
-        let effectiveBitrate = gamingBoost ? bitrateMbps : max(bitrateMbps, 60)
+        // Honor user-chosen bitrates down to 20 Mbps (for Wi-Fi and M1 power saving),
+        // while capping at Int32.max which VideoToolbox requires.
+        let effectiveBitrate = gamingBoost ? bitrateMbps : max(bitrateMbps, 20)
         return min(effectiveBitrate * 1_000_000, Int(Int32.max))
     }
 

@@ -77,6 +77,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var lastAppliedRefreshRate: Int?
     /// Native / sustainable panel dimensions reported by the currently connected tablet.
     private var lastDetectedTabletSize: (width: Int, height: Int)?
+    /// Delays pausing capture briefly after disconnect so rapid reconnects don't churn.
+    private var idleStopCaptureTask: Task<Void, Never>?
+    /// Delays waking capture for legacy/probe clients (prevents 2s USB checklist probes from waking VideoToolbox).
+    private var deferredStartCaptureTask: Task<Void, Never>?
     var isDaemonMode = false // Deprecated: keeping variable for ABI compatibility but unused
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -641,9 +645,30 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
             streamingServer?.onClientConnected = { [weak self] in
                 guard let self = self else { return }
-                self.screenCapture?.requestKeyframeOrReplayCachedFrame(force: true)
                 Task { @MainActor in
-                    self.settings.clientConnected = true
+                    self.idleStopCaptureTask?.cancel()
+                    self.idleStopCaptureTask = nil
+                    self.deferredStartCaptureTask?.cancel()
+                    self.deferredStartCaptureTask = nil
+
+                    guard let server = self.streamingServer else { return }
+                    if server.hasClientHandshakeMetadata {
+                        self.settings.clientConnected = true
+                        self.ensureCaptureStreaming(to: server)
+                    } else {
+                        // Legacy client or 5ms Android USB checklist probe: wait 150ms so
+                        // short-lived probes never wake SCStream or VideoToolbox.
+                        self.deferredStartCaptureTask = Task { @MainActor [weak self, weak server] in
+                            try? await Task.sleep(nanoseconds: 150_000_000)
+                            guard !Task.isCancelled,
+                                  let self = self,
+                                  let server = server,
+                                  self.streamingServer === server,
+                                  server.isReadyForFrames else { return }
+                            self.settings.clientConnected = true
+                            self.ensureCaptureStreaming(to: server)
+                        }
+                    }
                 }
             }
             // Runs synchronously on the server's network queue BEFORE the
@@ -671,6 +696,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             streamingServer?.onClientDisconnected = { [weak self] in
                 guard let self = self else { return }
                 Task { @MainActor in
+                    self.deferredStartCaptureTask?.cancel()
+                    self.deferredStartCaptureTask = nil
                     self.settings.clientConnected = false
                     self.settings.detectedTabletResolution = nil
                     self.lastDetectedTabletSize = nil
@@ -682,6 +709,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                         self.pairedDeviceStore.upsert(name: name, lastConnected: Date())
                         self.currentWirelessDevice = nil
                         self.settings.currentWirelessDevice = nil
+                    }
+                    // Pause capture & release VideoToolbox if no client reconnects shortly.
+                    self.idleStopCaptureTask?.cancel()
+                    self.idleStopCaptureTask = Task { @MainActor [weak self] in
+                        try? await Task.sleep(nanoseconds: 1_500_000_000)
+                        guard !Task.isCancelled,
+                              let self = self,
+                              self.settings.isRunning,
+                              !self.settings.clientConnected else { return }
+                        self.screenCapture?.pauseStreaming()
+                        self.settings.captureMethod = "待机（等待平板连接）"
+                        self.settings.currentFPS = 0
+                        self.settings.currentBitrate = 0
                     }
                 }
             }
@@ -706,13 +746,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 )
             }
             try await server.start()
-            startStreaming(to: server)
+            // Capture & VideoToolbox stay idle in standby until a real tablet connects.
 
             await MainActor.run {
                 settings.isRunning = true
+                settings.captureMethod = "待机（等待平板连接）"
             }
 
-            print("✅ Server started on port \(settings.port)")
+            print("✅ Server started on port \(settings.port) (standby until tablet connects)")
         } catch {
             print("❌ Failed to start: \(error)")
             await MainActor.run {
@@ -793,6 +834,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             gamingBoost: settings.gamingBoost,
             frameRate: settings.effectiveRefreshRate
         )
+    }
+
+    @MainActor
+    private func ensureCaptureStreaming(to server: StreamingServer) {
+        guard let capture = screenCapture else { return }
+        if capture.isCurrentlyStreaming {
+            capture.requestKeyframeOrReplayCachedFrame(force: true)
+        } else {
+            capture.requestKeyframe()
+            startStreaming(to: server)
+        }
     }
 
     // MARK: - Per-tablet profiles
@@ -989,6 +1041,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func tearDownServerResources(saveDisplayPosition: Bool) {
+        idleStopCaptureTask?.cancel()
+        idleStopCaptureTask = nil
+        deferredStartCaptureTask?.cancel()
+        deferredStartCaptureTask = nil
         if saveDisplayPosition {
             virtualDisplayManager?.saveDisplayPosition()
         }

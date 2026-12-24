@@ -86,7 +86,9 @@ final class VideoEncoderSettingsTests: XCTestCase {
 
     func testBitrateBelowTheCapIsUnchanged() {
         XCTAssertEqual(VideoEncoder.averageBitRateBps(bitrateMbps: 1540, gamingBoost: false), 1_540_000_000)
-        XCTAssertEqual(VideoEncoder.averageBitRateBps(bitrateMbps: 20, gamingBoost: false), 60_000_000)
+        XCTAssertEqual(VideoEncoder.averageBitRateBps(bitrateMbps: 80, gamingBoost: false), 80_000_000)
+        XCTAssertEqual(VideoEncoder.averageBitRateBps(bitrateMbps: 20, gamingBoost: false), 20_000_000)
+        XCTAssertEqual(VideoEncoder.averageBitRateBps(bitrateMbps: 10, gamingBoost: false), 20_000_000)
         XCTAssertEqual(VideoEncoder.averageBitRateBps(bitrateMbps: 50, gamingBoost: true), 50_000_000)
     }
 }

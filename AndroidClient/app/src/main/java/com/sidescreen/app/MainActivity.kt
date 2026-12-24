@@ -647,7 +647,6 @@ class MainActivity : AppCompatActivity() {
         val showStatsSwitch = view.findViewById<SwitchMaterial>(R.id.showStatsSwitch)
         val hideSettingsSwitch = view.findViewById<SwitchMaterial>(R.id.hideSettingsSwitch)
         val opacitySlider = view.findViewById<Slider>(R.id.opacitySlider)
-        val opacityValue = view.findViewById<TextView>(R.id.opacityValue)
         val resetButton = view.findViewById<View>(R.id.resetPositionButton)
         val resetSettingsBtn = view.findViewById<View>(R.id.resetSettingsButton)
         val disconnectButton = view.findViewById<View>(R.id.disconnectSettingsButton)
@@ -671,7 +670,7 @@ class MainActivity : AppCompatActivity() {
         showStatsSwitch.isChecked = prefs.showStatsOverlay
         hideSettingsSwitch.isChecked = prefs.hideSettingsButton
         opacitySlider.value = prefs.overlayOpacity
-        opacityValue.text = "${(prefs.overlayOpacity * 100).toInt()}%"
+        opacitySlider.setLabelFormatter { value -> "${(value * 100).toInt()}%" }
 
         // Highlight current position selection (8 positions)
         // 0=BottomRight, 1=BottomLeft, 2=TopRight, 3=TopLeft
@@ -692,7 +691,7 @@ class MainActivity : AppCompatActivity() {
                 if (index == selectedPosition) {
                     button.backgroundTintList =
                         android.content.res.ColorStateList
-                            .valueOf(0x334CAF50)
+                            .valueOf(0x40007AFF)
                 } else {
                     button.backgroundTintList = null
                 }
@@ -725,7 +724,6 @@ class MainActivity : AppCompatActivity() {
             prefs.overlayOpacity = value
             updateOverlayOpacity(value)
             updateSettingsButtonOpacity(value)
-            opacityValue.text = "${(value * 100).toInt()}%"
         }
 
         resetButton.setOnClickListener {

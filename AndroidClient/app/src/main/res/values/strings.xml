@@ -101,6 +101,8 @@
     <string name="setting_button_position">设置按钮位置</string>
     <string name="action_reset_overlay">重置浮层位置</string>
     <string name="action_reset_button">重置按钮位置</string>
+    <string name="action_reset_overlay_short">重置浮层</string>
+    <string name="action_reset_button_short">重置按钮</string>
     <string name="toast_settings_hidden">已隐藏设置图标 — 投屏时用返回手势可临时显示</string>
 
     <!-- Error messages -->

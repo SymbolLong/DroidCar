@@ -78,6 +78,14 @@ class ScreenCapture {
     private var encodeQueue: DispatchQueue?
     private var pendingEncodes: Int32 = 0
     private var lastPixelBuffer: CVPixelBuffer?
+    /// Timestamp (uptime ns) of the last submitted encode, used to throttle
+    /// SCStream's idle status-only callbacks (~35–40 Hz on static screens)
+    /// down to a lightweight 1 fps keepalive while keeping real pixel changes instant.
+    private var lastEncodedFrameNs: UInt64 = 0
+    private static let idleKeepaliveIntervalNs: UInt64 = 1_000_000_000
+
+    /// True while SCStream/fallback capture & encoder are actively streaming.
+    var isCurrentlyStreaming: Bool { isStreaming }
 
     /// Callback when capture method changes (e.g. SCStream → CGDisplayStream fallback)
     var onCaptureMethodChanged: ((String) -> Void)?
@@ -377,6 +385,7 @@ class ScreenCapture {
         encodeQueue = queue
         pendingEncodes = 0
         lastPixelBuffer = nil
+        lastEncodedFrameNs = 0
 
         streamOutput?.onFrameReceived = { [weak self] sampleBuffer in
             guard let self = self else { return }
@@ -397,6 +406,16 @@ class ScreenCapture {
             }
 
             let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
+            let nowNs = DispatchTime.now().uptimeNanoseconds
+
+            // If no client is ready to receive frames yet, cache the latest buffer
+            // for instant replay on connect without burning VideoToolbox encoder power.
+            if self.currentServer?.isReadyForFrames != true {
+                if let imageBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) {
+                    self.lastPixelBuffer = imageBuffer
+                }
+                return
+            }
 
             // Backpressure: skip if encode queue already has 2+ frames pending
             let pending = OSAtomicAdd32(0, &self.pendingEncodes)
@@ -406,12 +425,20 @@ class ScreenCapture {
 
             if let imageBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) {
                 self.lastPixelBuffer = imageBuffer
+                self.lastEncodedFrameNs = nowNs
                 OSAtomicIncrement32(&self.pendingEncodes)
                 queue.async {
                     self.encoder?.encode(pixelBuffer: imageBuffer, presentationTimeStamp: pts)
                     OSAtomicDecrement32(&self.pendingEncodes)
                 }
             } else if let cached = self.lastPixelBuffer {
+                // Static screen: SCStream emits idle status buffers at ~35–40 Hz with
+                // nil imageBuffer. Throttle keepalive re-encodes to 1 fps to cut idle
+                // bandwidth (~10 Mbps -> <0.5 Mbps) and M1 CPU/encoder power dramatically.
+                guard nowNs >= self.lastEncodedFrameNs + Self.idleKeepaliveIntervalNs else {
+                    return
+                }
+                self.lastEncodedFrameNs = nowNs
                 OSAtomicIncrement32(&self.pendingEncodes)
                 queue.async {
                     self.encoder?.encode(pixelBuffer: cached, presentationTimeStamp: pts)
@@ -423,7 +450,7 @@ class ScreenCapture {
 
     // MARK: - Start streaming
 
-    func startStreaming(to server: StreamingServer?, bitrateMbps: Int = 20, quality: String = "medium", gamingBoost: Bool = false, frameRate: Int = 60) {
+    func startStreaming(to server: StreamingServer?, bitrateMbps: Int = 80, quality: String = "ultralow", gamingBoost: Bool = false, frameRate: Int = 60) {
         // Save parameters for potential restart
         currentServer = server
         currentBitrateMbps = bitrateMbps
@@ -432,6 +459,8 @@ class ScreenCapture {
         currentFrameRate = frameRate
 
         isStreaming = true
+        streamGeneration &+= 1
+        let gen = streamGeneration
 
         // Keep the display awake for the whole streaming session so the virtual
         // display never idle-sleeps (the sleep/wake cycle is what strands the
@@ -461,19 +490,68 @@ class ScreenCapture {
             state.hasReceivedFirstFrame = false
         }
 
-        configureFrameHandler(label: "initial")
-
         Task {
             do {
-                try await stream?.startCapture()
+                if self.stream == nil {
+                    if self.display == nil {
+                        try await self.setupDisplay()
+                    }
+                    try await self.setupStream()
+                }
+                guard self.isStreaming, gen == self.streamGeneration else { return }
+                self.configureFrameHandler(label: "initial")
+                try await self.stream?.startCapture()
+                guard self.isStreaming, gen == self.streamGeneration else {
+                    try? await self.stream?.stopCapture()
+                    return
+                }
                 debugLog("SCStream capture started — starting frame flow monitor (3s interval, 5s timeout)")
-                startFrameMonitor()
+                await MainActor.run { self.startFrameMonitor() }
             } catch {
+                guard self.isStreaming, gen == self.streamGeneration else { return }
                 debugLog("Failed to start SCStream capture: \(error)")
                 debugLog("Attempting CGDisplayStream fallback due to start failure")
-                attemptFallbackCapture()
+                self.attemptFallbackCapture()
             }
         }
+    }
+
+    /// Pause capture & tear down the hardware encoder while no tablet is
+    /// connected, keeping the virtual display and setup ready for fast resume.
+    func pauseStreaming() {
+        guard isStreaming else { return }
+        debugLog("No active client — pausing capture and releasing VideoToolbox encoder for idle standby")
+        isStreaming = false
+        streamGeneration &+= 1
+        stopFrameMonitor()
+        releaseDisplaySleepAssertion()
+
+        streamOutput?.onFrameReceived = nil
+        let activeStream = stream
+        stream = nil
+        streamOutput = nil
+        streamDelegate = nil
+        encoder = nil
+        lastPixelBuffer = nil
+
+        if let activeStream {
+            Task {
+                try? await activeStream.stopCapture()
+            }
+        }
+
+        let wasFallback = stateLock.withLock { state -> Bool in
+            let active = state.fallbackActive
+            state.lastFrameTime = nil
+            state.hasReceivedFirstFrame = false
+            state.fallbackActive = false
+            return active
+        }
+        if wasFallback {
+            cgDisplayStream?.stop()
+            cgDisplayStream = nil
+        }
+        restartAttempted = false
     }
 
     // MARK: - Continuous frame-flow monitor
