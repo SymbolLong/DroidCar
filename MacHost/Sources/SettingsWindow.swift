@@ -1366,6 +1366,31 @@ struct AboutContent: View {
             }
             .frostedCard()
 
+            // Voluntary Sponsorship Card (local offline QR PNGs, zero network)
+            FrostedGroupBox(title: "支持作者 · 请喝杯咖啡", icon: "heart.fill") {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("「安航」由 \(AppInfo.authorName) 个人汉化与长期维护，所有功能均已免费开放。如果它帮你的闲置平板重获新生，欢迎自愿扫码打赏支持 ☕")
+                        .font(.system(size: 12))
+                        .foregroundColor(.secondary)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    HStack(spacing: 16) {
+                        donateQRCard(
+                            imageName: "wechat",
+                            title: "微信赞赏",
+                            accentColor: Color(red: 0.03, green: 0.76, blue: 0.38)
+                        )
+                        donateQRCard(
+                            imageName: "alipay",
+                            title: "支付宝打赏",
+                            accentColor: Color(red: 0.09, green: 0.47, blue: 1.0)
+                        )
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+
             FrostedGroupBox(title: "三无承诺与纯局域网安全", icon: "lock.shield") {
                 VStack(alignment: .leading, spacing: 14) {
                     aboutFeatureRow(
@@ -1446,31 +1471,6 @@ struct AboutContent: View {
                     }
                 }
                 .padding(.top, 4)
-            }
-
-            // Voluntary Sponsorship Card (local offline QR PNGs, zero network)
-            FrostedGroupBox(title: "支持作者 · 请喝杯咖啡", icon: "heart.fill") {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("「安航」由 \(AppInfo.authorName) 个人汉化与长期维护，所有功能均已免费开放。如果它帮你的闲置平板重获新生，欢迎自愿扫码打赏支持 ☕")
-                        .font(.system(size: 12))
-                        .foregroundColor(.secondary)
-                        .lineSpacing(3)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    HStack(spacing: 16) {
-                        donateQRCard(
-                            imageName: "wechat",
-                            title: "微信赞赏",
-                            accentColor: Color(red: 0.03, green: 0.76, blue: 0.38)
-                        )
-                        donateQRCard(
-                            imageName: "alipay",
-                            title: "支付宝打赏",
-                            accentColor: Color(red: 0.09, green: 0.47, blue: 1.0)
-                        )
-                    }
-                    .frame(maxWidth: .infinity)
-                }
             }
         }
     }
