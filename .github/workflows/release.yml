@@ -42,6 +42,11 @@ jobs:
             cp MacHost/Resources/AppIcon.icns "$APP_DIR/Contents/Resources/"
           fi
 
+          if [ -d "resources/donate" ]; then
+            mkdir -p "$APP_DIR/Contents/Resources/donate"
+            cp resources/donate/*.png "$APP_DIR/Contents/Resources/donate/"
+          fi
+
           cat > "$APP_DIR/Contents/Resources/zh-Hans.lproj/InfoPlist.strings" << 'EOF'
           CFBundleDisplayName = "安航";
           CFBundleName = "安航";
@@ -174,15 +179,21 @@ jobs:
           body: |
             ## 安航 (DroidCar) v${{ steps.version.outputs.version }}
 
-            纯局域网 Mac + Android 扩展副屏工具（不访问外网、无遥测、通过 GitHub Releases 手动下载更新）。
+            纯局域网 Mac + Android 独立扩展副屏工具（**无广告 · 无收费 · 无限制**，零外网访问、零遥测，通过 GitHub Releases 手动下载更新）。
 
             ### 下载安装包
             | 平台 | 文件 |
             |------|------|
-            | macOS (Apple Silicon + Intel 通用) | `DroidCar-${{ steps.version.outputs.version }}-mac-universal.dmg` |
-            | Android (8.0+ / API 26+) | `DroidCar-${{ steps.version.outputs.version }}-android.apk` |
+            | macOS (Apple Silicon + Intel 通用，macOS 13+) | `DroidCar-${{ steps.version.outputs.version }}-mac-universal.dmg` |
+            | Android (Android 8.0+ / API 26+) | `DroidCar-${{ steps.version.outputs.version }}-android.apk` |
 
-            > macOS 首次安装如遇未公证提示，可在终端执行：`xattr -cr /Applications/DroidCar.app`
+            ### 安装说明
+            - **macOS**：打开 DMG 将「安航 (`DroidCar.app`)」拖入「应用程序」。首次安装如遇未公证提示，在终端执行一次：
+              ```bash
+              xattr -cr /Applications/DroidCar.app
+              ```
+              首次使用需授予「录屏与系统录音」权限（如需平板触控可再授予「辅助功能」权限）。Wi‑Fi 模式开箱即用；USB 模式需本机已安装 `adb`（`brew install android-platform-tools`）。
+            - **Android**：下载 APK 后直接安装（需允许「安装未知来源应用」）。
           files: |
             artifacts/macos-dmg/*.dmg
             artifacts/android-apk/*.apk
