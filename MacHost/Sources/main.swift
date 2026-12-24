@@ -5,6 +5,7 @@ print("🚀 安航 (DroidCar) 启动中...")
 
 // Entry point
 let app = NSApplication.shared
+let delegate = AppDelegate()
 
 // Setup main menu for keyboard shortcuts (Command+Q, etc.)
 let mainMenu = NSMenu()
@@ -13,8 +14,17 @@ let mainMenu = NSMenu()
 let appMenu = NSMenu()
 let appMenuItem = NSMenuItem()
 appMenuItem.submenu = appMenu
-appMenu.addItem(NSMenuItem(title: "关于安航", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: ""))
+
+let aboutItem = NSMenuItem(title: "关于安航", action: #selector(AppDelegate.showAbout), keyEquivalent: "")
+aboutItem.target = delegate
+appMenu.addItem(aboutItem)
+
 appMenu.addItem(NSMenuItem.separator())
+
+let restartItem = NSMenuItem(title: "重启安航", action: #selector(AppDelegate.restartApp), keyEquivalent: "")
+restartItem.target = delegate
+appMenu.addItem(restartItem)
+
 appMenu.addItem(NSMenuItem(title: "退出安航", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
 mainMenu.addItem(appMenuItem)
 
@@ -29,10 +39,6 @@ editMenu.addItem(NSMenuItem(title: "全选", action: #selector(NSText.selectAll(
 mainMenu.addItem(editMenuItem)
 
 app.mainMenu = mainMenu
-
-let delegate = AppDelegate()
-
 app.setActivationPolicy(.regular)
-
 app.delegate = delegate
 app.run()

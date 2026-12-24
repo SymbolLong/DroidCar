@@ -425,6 +425,24 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    @objc func showAbout() {
+        settings.selectedPane = .about
+        showSettings()
+    }
+
+    @objc func restartApp() {
+        let appPath = Bundle.main.bundlePath
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/sh")
+        task.arguments = ["-c", "sleep 0.5 && open \"\(appPath)\""]
+        do {
+            try task.run()
+            NSApp.terminate(nil)
+        } catch {
+            debugLog("❌ Failed to restart: \(error)")
+        }
+    }
+
     func checkPermissions() async {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         debugLog("checkPermissions — macOS \(version.majorVersion).\(version.minorVersion).\(version.patchVersion)")

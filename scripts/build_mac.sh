@@ -47,6 +47,13 @@ if [ -f "$ROOT_DIR/MacHost/Resources/AppIcon.icns" ]; then
     echo "  ✓ App icon copied"
 fi
 
+# Copy local offline donation QR PNGs for the About page
+if [ -d "$ROOT_DIR/resources/donate" ]; then
+    mkdir -p "$APP_DIR/Contents/Resources/donate"
+    cp "$ROOT_DIR/resources/donate/"*.png "$APP_DIR/Contents/Resources/donate/"
+    echo "  ✓ Donate QR assets copied"
+fi
+
 # Localized display name for Finder/Dock
 cat > "$APP_DIR/Contents/Resources/zh-Hans.lproj/InfoPlist.strings" << 'EOF'
 CFBundleDisplayName = "安航";

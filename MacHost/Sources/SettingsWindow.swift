@@ -97,9 +97,10 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
     @ObservedObject var settings: DisplaySettings
-    @State private var pane: SettingsPane = .overview
     @State private var showResetConfirmation = false
     @State private var headerHovered = false
+
+    private var pane: SettingsPane { settings.selectedPane }
     // Plain strings for the custom resolution fields: TextField(value:format:)
     // only commits on Return/focus-loss, so clicking Apply read stale values,
     // and .number formatting injected locale grouping separators ("1,200").
@@ -198,7 +199,7 @@ struct SettingsView: View {
         // swap re-lays them out on every frame.
         var transaction = Transaction()
         transaction.disablesAnimations = true
-        withTransaction(transaction) { pane = item }
+        withTransaction(transaction) { settings.selectedPane = item }
     }
 
     // MARK: - Top band and sidebar
@@ -1091,26 +1092,12 @@ struct SettingsView: View {
             }
         }
 
-        FrostedGroupBox(title: "应用控制", icon: "macwindow") {
-            VStack(alignment: .leading, spacing: 12) {
-                appActionRow(title: "重启安航",
-                             detail: "关闭当前实例并重新启动应用。",
-                             button: "重启") {
-                    restartApp()
-                }
-                Divider()
-                appActionRow(title: "退出安航",
-                             detail: "停止投屏并退出应用（⌘Q）。",
-                             button: "退出") {
-                    NSApp.terminate(nil)
-                }
-                Divider()
-                appActionRow(title: "重置设置",
-                             detail: "将所有配置恢复为默认值。",
-                             button: "重置…",
-                             role: .destructive) {
-                    showResetConfirmation = true
-                }
+        FrostedGroupBox(title: "恢复默认", icon: "arrow.counterclockwise") {
+            appActionRow(title: "重置所有设置",
+                         detail: "将分辨率、端口与偏好恢复为默认值（重启与退出已移至顶部「安航」菜单栏）。",
+                         button: "重置…",
+                         role: .destructive) {
+                showResetConfirmation = true
             }
         }
         .alert("重置设置", isPresented: $showResetConfirmation) {
@@ -1136,33 +1123,12 @@ struct SettingsView: View {
                 Text(detail)
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             Button(button, role: role, action: action)
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-        }
-    }
-
-    /// Restart the app by launching a new instance and terminating current one
-    private func restartApp() {
-        // Get the app bundle path
-        guard let appPath = Bundle.main.bundlePath as String? else {
-            print("❌ Could not get app path")
-            return
-        }
-
-        // Use Process to launch a new instance after a short delay
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/bin/sh")
-        task.arguments = ["-c", "sleep 0.5 && open \"\(appPath)\""]
-
-        do {
-            try task.run()
-            // Terminate current app
-            NSApp.terminate(nil)
-        } catch {
-            print("❌ Failed to restart: \(error)")
         }
     }
 }
@@ -1377,9 +1343,15 @@ struct AboutContent: View {
                         Text("英文名称：\(AppInfo.englishName)")
                             .font(.system(size: 12.5, weight: .medium))
                             .foregroundColor(.primary.opacity(0.85))
-                        Text("版本 \(AppInfo.version) · \(AppInfo.bundleIdentifier)")
-                            .font(.system(size: 11.5))
-                            .foregroundColor(.secondary)
+                        HStack(spacing: 6) {
+                            Text("作者：")
+                                .foregroundColor(.secondary)
+                            Link(AppInfo.authorName, destination: AppInfo.authorURL)
+                                .font(.system(size: 11.5, weight: .medium))
+                            Text("· 版本 \(AppInfo.version) · \(AppInfo.bundleIdentifier)")
+                                .foregroundColor(.secondary)
+                        }
+                        .font(.system(size: 11.5))
                     }
                     Spacer()
                 }
@@ -1475,7 +1447,70 @@ struct AboutContent: View {
                 }
                 .padding(.top, 4)
             }
+
+            // Voluntary Sponsorship Card (local offline QR PNGs, zero network)
+            FrostedGroupBox(title: "支持作者 · 请喝杯咖啡", icon: "heart.fill") {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("「安航」由 \(AppInfo.authorName) 个人汉化与长期维护，所有功能均已免费开放。如果它帮你的闲置平板重获新生，欢迎自愿扫码打赏支持 ☕")
+                        .font(.system(size: 12))
+                        .foregroundColor(.secondary)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    HStack(spacing: 16) {
+                        donateQRCard(
+                            imageName: "wechat",
+                            title: "微信赞赏",
+                            accentColor: Color(red: 0.03, green: 0.76, blue: 0.38)
+                        )
+                        donateQRCard(
+                            imageName: "alipay",
+                            title: "支付宝打赏",
+                            accentColor: Color(red: 0.09, green: 0.47, blue: 1.0)
+                        )
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
         }
+    }
+
+    @ViewBuilder
+    private func donateQRCard(imageName: String, title: String, accentColor: Color) -> some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(accentColor)
+                    .frame(width: 7, height: 7)
+                Text(title)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundColor(.primary)
+            }
+
+            if let nsImage = AppInfo.donateQRImage(named: imageName) {
+                Image(nsImage: nsImage)
+                    .resizable()
+                    .interpolation(.none)
+                    .scaledToFit()
+                    .frame(width: 158, height: 158)
+                    .padding(10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color.white)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(accentColor.opacity(0.35), lineWidth: 1.5)
+                    )
+                    .shadow(color: Color.black.opacity(0.18), radius: 6, y: 2)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.primary.opacity(0.03))
+        )
     }
 
     private func aboutIconBadge(icon: String, color: Color) -> some View {
@@ -1741,6 +1776,7 @@ class DisplaySettings: ObservableObject {
     }
 
     // Runtime state (not persisted)
+    @Published var selectedPane: SettingsPane = .overview
     @Published var displayCreated = false
     @Published var clientConnected = false
     /// Physical/sustainable resolution reported by the connected tablet (e.g. "1920 × 1200").
