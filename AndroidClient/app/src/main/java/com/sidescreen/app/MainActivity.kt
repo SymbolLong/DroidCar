@@ -374,14 +374,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupUI() {
         binding.connectButton.setOnClickListener {
-            var host =
-                binding.hostInput.text
-                    .toString()
-                    .ifEmpty { "127.0.0.1" }
-            val port =
-                binding.portInput.text
-                    .toString()
-                    .toIntOrNull() ?: 54321
+            var host = prefs.usbHost
+            val port = prefs.usbPort
 
             // Convert localhost to 127.0.0.1 for better Android compatibility
             if (host.equals("localhost", ignoreCase = true)) {
@@ -406,19 +400,79 @@ class MainActivity : AppCompatActivity() {
             disconnect()
         }
 
-        // Advanced settings toggle
-        var advancedVisible = false
-        binding.showAdvanced.setOnClickListener {
-            advancedVisible = !advancedVisible
-            binding.advancedSettings.visibility = if (advancedVisible) View.VISIBLE else View.GONE
-            binding.showAdvanced.text =
-                getString(if (advancedVisible) R.string.action_hide_advanced else R.string.action_show_advanced)
-        }
-
+        binding.usbAdvancedButton.setOnClickListener { showUsbAdvancedDialog() }
         binding.usageGuideButton.setOnClickListener { showUsageGuideDialog() }
 
         // Initial status
         updateStatus(getString(R.string.status_ready))
+    }
+
+    /** Shows the dark-card USB host/port advanced settings dialog. */
+    private fun showUsbAdvancedDialog() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(R.layout.dialog_usb_advanced)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+
+        val hostField = dialog.findViewById<android.widget.EditText>(R.id.usbAdvHostInput)
+        val portField = dialog.findViewById<android.widget.EditText>(R.id.usbAdvPortInput)
+        val errorText = dialog.findViewById<TextView>(R.id.usbAdvError)
+        val resetButton = dialog.findViewById<View>(R.id.usbAdvResetButton)
+        val cancelButton = dialog.findViewById<View>(R.id.usbAdvCancelButton)
+        val saveButton = dialog.findViewById<View>(R.id.usbAdvSaveButton)
+
+        hostField.setText(prefs.usbHost)
+        portField.setText(prefs.usbPort.toString())
+
+        resetButton.setOnClickListener {
+            hostField.setText("127.0.0.1")
+            portField.setText("54321")
+            errorText.visibility = View.GONE
+        }
+
+        cancelButton.setOnClickListener { dialog.dismiss() }
+
+        saveButton.setOnClickListener {
+            var host = hostField.text.toString().trim().ifEmpty { "127.0.0.1" }
+            if (host.equals("localhost", ignoreCase = true)) {
+                host = "127.0.0.1"
+            }
+            val port = portField.text.toString().trim().toIntOrNull()
+
+            errorText.visibility = View.GONE
+            when {
+                !LanAddressPolicy.isAllowedTarget(host) -> {
+                    errorText.text = getString(R.string.error_non_lan_host)
+                    errorText.visibility = View.VISIBLE
+                    return@setOnClickListener
+                }
+                port == null || port !in 1..65535 -> {
+                    errorText.text = getString(R.string.error_code_port_invalid)
+                    errorText.visibility = View.VISIBLE
+                    return@setOnClickListener
+                }
+            }
+
+            prefs.usbHost = host
+            prefs.usbPort = port!!
+            dialog.dismiss()
+            updateChecklist()
+            android.widget.Toast
+                .makeText(
+                    this,
+                    getString(R.string.toast_usb_advanced_saved, host, port),
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+        }
+
+        dialog.setOnDismissListener { enableFullscreenMode() }
+        dialog.show()
+        dialog.window?.let { enableFullscreenMode(it) }
+
+        val maxDialogWidthPx = (460 * resources.displayMetrics.density).toInt()
+        val targetWidth = minOf(resources.displayMetrics.widthPixels, maxDialogWidthPx)
+        dialog.window?.setLayout(targetWidth, WindowManager.LayoutParams.WRAP_CONTENT)
     }
 
     /** Shows the pure-Chinese illustrated setup & usage guide dialog. */
@@ -1193,16 +1247,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Code pairing (issue #35): manual host/port/code entry for tablets without
-     * a camera. On success the Mac issues the real token and we connect through
+     * Code pairing (issue #35): manual host/port/code entry in a unified dark-card
+     * dialog. On success the Mac issues the real token and we connect through
      * the same path as a QR scan.
      */
     private fun showCodePairingDialog() {
-        val view = layoutInflater.inflate(R.layout.dialog_code_pairing, null)
-        val hostField = view.findViewById<android.widget.EditText>(R.id.codePairHost)
-        val portField = view.findViewById<android.widget.EditText>(R.id.codePairPort)
-        val codeField = view.findViewById<android.widget.EditText>(R.id.codePairCode)
-        val errorText = view.findViewById<android.widget.TextView>(R.id.codePairError)
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(R.layout.dialog_code_pairing)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+
+        val hostField = dialog.findViewById<android.widget.EditText>(R.id.codePairHost)
+        val portField = dialog.findViewById<android.widget.EditText>(R.id.codePairPort)
+        val codeField = dialog.findViewById<android.widget.EditText>(R.id.codePairCode)
+        val errorText = dialog.findViewById<TextView>(R.id.codePairError)
+        val cancelButton = dialog.findViewById<View>(R.id.codePairCancelButton)
+        val pairButton = dialog.findViewById<MaterialButton>(R.id.codePairSubmitButton)
 
         // Re-pair convenience: prefill the last paired Mac so only the fresh
         // code needs typing.
@@ -1211,100 +1272,98 @@ class MainActivity : AppCompatActivity() {
             portField.setText(cached.port.toString())
         }
 
-        val dialog =
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(getString(R.string.code_pair_title))
-                .setView(view)
-                .setPositiveButton(getString(R.string.action_pair), null) // listener installed below so it doesn't auto-dismiss
-                .setNegativeButton(getString(R.string.action_cancel), null)
-                .create()
+        cancelButton.setOnClickListener { dialog.dismiss() }
 
-        dialog.setOnShowListener {
-            val pairButton = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
-            pairButton.setOnClickListener {
-                val host = hostField.text.toString().trim()
-                val port = portField.text.toString().trim().toIntOrNull()
-                val code = codeField.text.toString().filter { it.isDigit() }
+        pairButton.setOnClickListener {
+            val host = hostField.text.toString().trim()
+            val port = portField.text.toString().trim().toIntOrNull()
+            val code = codeField.text.toString().filter { it.isDigit() }
 
-                errorText.visibility = View.GONE
-                when {
-                    host.isEmpty() -> {
-                        errorText.text = getString(R.string.error_code_host_empty)
-                        errorText.visibility = View.VISIBLE
-                        return@setOnClickListener
-                    }
-                    !LanAddressPolicy.isPrivateLanIpv4(host) -> {
-                        errorText.text = getString(R.string.error_non_lan_host)
-                        errorText.visibility = View.VISIBLE
-                        return@setOnClickListener
-                    }
-                    port == null || port !in 1..65535 -> {
-                        errorText.text = getString(R.string.error_code_port_invalid)
-                        errorText.visibility = View.VISIBLE
-                        return@setOnClickListener
-                    }
-                    code.length != AuthHandshake.PAIR_CODE_LEN -> {
-                        errorText.text = getString(R.string.error_code_len_invalid, AuthHandshake.PAIR_CODE_LEN)
-                        errorText.visibility = View.VISIBLE
-                        return@setOnClickListener
-                    }
+            errorText.visibility = View.GONE
+            when {
+                host.isEmpty() -> {
+                    errorText.text = getString(R.string.error_code_host_empty)
+                    errorText.visibility = View.VISIBLE
+                    return@setOnClickListener
                 }
-                pairButton.isEnabled = false
-                pairButton.text = getString(R.string.action_pairing)
-
-                fun showPairError(message: String) {
-                    runOnUiThread {
-                        pairButton.isEnabled = true
-                        pairButton.text = getString(R.string.action_pair)
-                        errorText.text = message
-                        errorText.visibility = View.VISIBLE
-                    }
+                !LanAddressPolicy.isPrivateLanIpv4(host) -> {
+                    errorText.text = getString(R.string.error_non_lan_host)
+                    errorText.visibility = View.VISIBLE
+                    return@setOnClickListener
                 }
-
-                val deviceName = WirelessTabController.defaultDeviceName(this@MainActivity)
-                pairingJob =
-                    lifecycleScope.launch(Dispatchers.IO) {
-                        try {
-                            val client = StreamClient(host, port!!, applicationContext)
-                            val result = client.pairWithCode(code, deviceName)
-                            ensureActive()
-                            runOnUiThread {
-                                dialog.dismiss()
-                                wirelessController.onCodePairComplete(host, port, result.token, result.macName)
-                            }
-                        } catch (e: StreamClient.PairingError) {
-                            showPairError(
-                                when (e) {
-                                    is StreamClient.PairingError.CodeRejected ->
-                                        getString(R.string.error_code_rejected)
-                                    is StreamClient.PairingError.HostTooOld ->
-                                        getString(R.string.error_code_host_old)
-                                },
-                            )
-                        } catch (e: StreamClient.WirelessConnectError) {
-                            showPairError(
-                                when (e) {
-                                    is StreamClient.WirelessConnectError.NetworkUnreachable ->
-                                        getString(R.string.error_code_unreachable, host, port!!)
-                                    is StreamClient.WirelessConnectError.NonLanAddress ->
-                                        getString(R.string.error_non_lan_host)
-                                    else -> getString(R.string.error_code_generic)
-                                },
-                            )
-                        } catch (e: kotlinx.coroutines.CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            log("Code pairing failed unexpectedly: ${e.message}")
-                            showPairError(getString(R.string.error_pair_unexpected))
-                        }
-                    }
+                port == null || port !in 1..65535 -> {
+                    errorText.text = getString(R.string.error_code_port_invalid)
+                    errorText.visibility = View.VISIBLE
+                    return@setOnClickListener
+                }
+                code.length != AuthHandshake.PAIR_CODE_LEN -> {
+                    errorText.text = getString(R.string.error_code_len_invalid, AuthHandshake.PAIR_CODE_LEN)
+                    errorText.visibility = View.VISIBLE
+                    return@setOnClickListener
+                }
             }
+            pairButton.isEnabled = false
+            pairButton.text = getString(R.string.action_pairing)
+
+            fun showPairError(message: String) {
+                runOnUiThread {
+                    pairButton.isEnabled = true
+                    pairButton.text = getString(R.string.action_pair_now)
+                    errorText.text = message
+                    errorText.visibility = View.VISIBLE
+                }
+            }
+
+            val deviceName = WirelessTabController.defaultDeviceName(this@MainActivity)
+            pairingJob =
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        val client = StreamClient(host, port!!, applicationContext)
+                        val result = client.pairWithCode(code, deviceName)
+                        ensureActive()
+                        runOnUiThread {
+                            dialog.dismiss()
+                            wirelessController.onCodePairComplete(host, port, result.token, result.macName)
+                        }
+                    } catch (e: StreamClient.PairingError) {
+                        showPairError(
+                            when (e) {
+                                is StreamClient.PairingError.CodeRejected ->
+                                    getString(R.string.error_code_rejected)
+                                is StreamClient.PairingError.HostTooOld ->
+                                    getString(R.string.error_code_host_old)
+                            },
+                        )
+                    } catch (e: StreamClient.WirelessConnectError) {
+                        showPairError(
+                            when (e) {
+                                is StreamClient.WirelessConnectError.NetworkUnreachable ->
+                                    getString(R.string.error_code_unreachable, host, port!!)
+                                is StreamClient.WirelessConnectError.NonLanAddress ->
+                                    getString(R.string.error_non_lan_host)
+                                else -> getString(R.string.error_code_generic)
+                            },
+                        )
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log("Code pairing failed unexpectedly: ${e.message}")
+                        showPairError(getString(R.string.error_pair_unexpected))
+                    }
+                }
         }
+
         dialog.setOnDismissListener {
             pairingJob?.cancel()
             pairingJob = null
+            enableFullscreenMode()
         }
         dialog.show()
+        dialog.window?.let { enableFullscreenMode(it) }
+
+        val maxDialogWidthPx = (460 * resources.displayMetrics.density).toInt()
+        val targetWidth = minOf(resources.displayMetrics.widthPixels, maxDialogWidthPx)
+        dialog.window?.setLayout(targetWidth, WindowManager.LayoutParams.WRAP_CONTENT)
     }
 
     private fun connectWireless(
@@ -1726,11 +1785,9 @@ class MainActivity : AppCompatActivity() {
             // Double-check connection state before socket test
             if (isConnected) return@launch
 
-            val port =
-                binding.portInput.text
-                    .toString()
-                    .toIntOrNull() ?: 54321
-            val isServerRunning = checkServerRunning("127.0.0.1", port)
+            val host = prefs.usbHost
+            val port = prefs.usbPort
+            val isServerRunning = checkServerRunning(host, port)
             runOnUiThread {
                 // Final check before updating UI
                 if (isConnected) return@runOnUiThread

@@ -1,16 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView
+<FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginStart="24dp"
     android:layout_marginEnd="24dp"
-    android:layout_marginTop="40dp"
-    android:layout_marginBottom="40dp"
-    app:cardCornerRadius="28dp"
-    app:cardBackgroundColor="#E6000000"
-    app:cardElevation="24dp">
+    android:layout_marginTop="32dp"
+    android:layout_marginBottom="32dp"
+    android:background="@drawable/card_surface_bg"
+    android:elevation="24dp">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -399,4 +398,4 @@
 
     </LinearLayout>
     </ScrollView>
-</androidx.cardview.widget.CardView>
+</FrameLayout>

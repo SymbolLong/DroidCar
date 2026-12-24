@@ -45,6 +45,14 @@ class PreferencesManager(
         get() = ConnectionMode.fromName(prefs.getString("connection_mode", null))
         set(value) = prefs.edit().putString("connection_mode", value.name).apply()
 
+    var usbHost: String
+        get() = prefs.getString("usb_host", "127.0.0.1")?.ifBlank { "127.0.0.1" } ?: "127.0.0.1"
+        set(value) = prefs.edit().putString("usb_host", value.trim().ifBlank { "127.0.0.1" }).apply()
+
+    var usbPort: Int
+        get() = prefs.getInt("usb_port", 54321).takeIf { it in 1..65535 } ?: 54321
+        set(value) = prefs.edit().putInt("usb_port", value.coerceIn(1, 65535)).apply()
+
     /**
      * Stable identity sent to the Mac (wire type 18) so the host can bring back this tablet's
      * settings every time. Random, generated once; survives reconnects and

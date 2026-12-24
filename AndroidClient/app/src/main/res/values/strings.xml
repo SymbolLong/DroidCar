@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">安航</string>
     <string name="app_subtitle">将 Android 平板变为 Mac 的局域网副屏</string>
-    <string name="app_companion_hint">需要 Mac 端运行「安航 (DroidCar)」· 纯局域网运行，不访问外网</string>
+    <string name="app_three_no_badge">纯局域网安全运行 · 无广告 · 无特权 · 无收费</string>
 
     <!-- Floating stats bar -->
     <string name="stat_fps">FPS</string>
@@ -28,20 +28,24 @@
     <string name="status_connected">已连接 - 正在投屏</string>
     <string name="status_disconnected">已断开连接</string>
     <string name="status_connect_failed">连接失败</string>
-    <string name="hint_host">主机地址（仅限局域网 IP 或 127.0.0.1）</string>
+    <string name="hint_host_short">主机地址</string>
     <string name="hint_port">端口</string>
-    <string name="action_show_advanced">高级设置</string>
-    <string name="action_hide_advanced">收起高级设置</string>
+    <string name="action_advanced_short">高级</string>
+    <string name="usb_advanced_title">USB 高级设置</string>
+    <string name="usb_advanced_subtitle">默认通过 ADB 本机转发，未修改端口无需调整</string>
+    <string name="usb_advanced_lan_note">仅允许 127.0.0.1 或私有局域网 IPv4 地址</string>
+    <string name="action_restore_default">恢复默认</string>
+    <string name="action_save">保存</string>
+    <string name="toast_usb_advanced_saved">已保存 USB 连接地址（%1$s:%2$d）</string>
 
     <!-- Wireless states -->
     <string name="wireless_connecting">正在连接…</string>
     <string name="wireless_connecting_to">正在连接 %1$s</string>
     <string name="wireless_reconnecting_to">正在重连 %1$s</string>
     <string name="wireless_pair_title">配对 Mac 局域网服务</string>
-    <string name="wireless_pair_desc">在 Mac 上打开「安航」→ 启动无线服务 → 扫描二维码或输入 8 位配对码（无需外网）</string>
-    <string name="action_scan_qr">扫描二维码</string>
-    <string name="action_enter_code_no_cam">手动输入局域网 IP 与配对码</string>
-    <string name="action_enter_code">改用配对码连接</string>
+    <string name="wireless_pair_desc">在 Mac 端「安航 → 通用」切至 Wi‑Fi 并启动服务，扫码或输入配对码即可连接</string>
+    <string name="action_scan_qr">扫码连接</string>
+    <string name="action_enter_code_short">输入配对码</string>
     <string name="wireless_status_connected">● 已连接</string>
     <string name="wireless_status_disconnected">○ 未连接</string>
     <string name="action_reconnect">重新连接</string>
@@ -54,13 +58,13 @@
 
     <!-- Code pairing dialog -->
     <string name="code_pair_title">输入配对码连接</string>
-    <string name="code_pair_intro">请在 Mac 端「安航 → 连接」页面查看局域网 IP、端口与 8 位一次性配对码。</string>
-    <string name="code_pair_host_label">Mac 局域网 IP 地址</string>
+    <string name="code_pair_intro">打开 Mac 端「安航 → 通用」查看地址与一次性配对码</string>
+    <string name="code_pair_host_label">Mac 局域网 IP</string>
     <string name="code_pair_port_label">端口</string>
     <string name="code_pair_code_label">8 位配对码</string>
-    <string name="code_pair_dash_hint">可带或不带短横线（例如 4729-3185 或 47293185）。</string>
-    <string name="action_pair">配对</string>
-    <string name="action_pairing">正在配对…</string>
+    <string name="code_pair_dash_hint">支持带或不带短横线 · 仅限私有局域网连接</string>
+    <string name="action_pair_now">立即配对</string>
+    <string name="action_pairing">配对中…</string>
     <string name="action_cancel">取消</string>
     <string name="action_ok">确定</string>
     <string name="action_done">完成</string>

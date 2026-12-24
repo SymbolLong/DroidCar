@@ -72,7 +72,7 @@ struct VisualEffectBlur: NSViewRepresentable {
 
 /// The pages of the settings window, in sidebar order.
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case overview, display, connection, general, about
+    case overview, display, general, about
 
     var id: String { rawValue }
 
@@ -80,7 +80,6 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return "概览"
         case .display: return "显示"
-        case .connection: return "连接"
         case .general: return "通用"
         case .about: return "关于"
         }
@@ -90,7 +89,6 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return "house"
         case .display: return "display"
-        case .connection: return "network"
         case .general: return "gearshape"
         case .about: return "info.circle"
         }
@@ -276,7 +274,6 @@ struct SettingsView: View {
         switch pane {
         case .overview: overviewPane
         case .display: displayPane
-        case .connection: connectionPane
         case .general: generalPane
         case .about: AboutContent()
         }
@@ -462,41 +459,6 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var displayPane: some View {
-        FrostedGroupBox(title: "显示配置", icon: "display") {
-            VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        Circle()
-                            .fill(settings.clientConnected ? Color.green : Color.secondary.opacity(0.3))
-                            .frame(width: 6, height: 6)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("安航副屏")
-                                .font(.system(size: 11, weight: .medium))
-                            Text(settings.clientConnected
-                                 ? "正在向平板推流"
-                                 : (settings.isRunning ? "等待平板连接" : "未运行"))
-                                .font(.system(size: 9))
-                                .foregroundColor(.secondary)
-                        }
-                        Spacer()
-                        ConnectionModePicker(selection: settings.connectionMode) { settings.connectionMode = $0 }
-                            .help("选择平板连接方式：USB 有线或局域网 Wi‑Fi")
-                    }
-                    .frame(minHeight: 22)
-                    .padding(.vertical, 4)
-                    .padding(.horizontal, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(Color.primary.opacity(0.04))
-                    )
-                    Text("单台副屏支持 USB 或局域网 Wi‑Fi 连接；切换连接方式会断开当前平板。")
-                        .font(.system(size: 10))
-                        .foregroundColor(.secondary.opacity(0.7))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-
         // Resolution
         FrostedGroupBox(title: "分辨率", icon: "slider.horizontal.3") {
             VStack(alignment: .leading, spacing: 14) {
@@ -974,33 +936,60 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private var connectionPane: some View {
-        // Network Settings (port — applies to both modes; listener binds on it)
-        FrostedGroupBox(title: "网络设置", icon: "network") {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("服务端口")
-                        .font(.system(size: 11))
-                        .foregroundColor(.secondary)
-                    Spacer()
-                    TextField("端口", value: $settings.port, format: .number.grouping(.never))
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 80)
-                        .disabled(settings.isRunning)
+    private var generalPane: some View {
+        // Network & Connection (merged from Connection tab)
+        FrostedGroupBox(title: "网络与连接", icon: "network") {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Circle()
+                            .fill(settings.clientConnected ? Color.green : Color.secondary.opacity(0.3))
+                            .frame(width: 6, height: 6)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("连接方式")
+                                .font(.system(size: 12, weight: .medium))
+                            Text(settings.clientConnected
+                                 ? "正在向平板推流"
+                                 : (settings.isRunning ? "等待平板连接" : "未运行"))
+                                .font(.system(size: 10))
+                                .foregroundColor(.secondary)
+                        }
+                        Spacer()
+                        ConnectionModePicker(selection: settings.connectionMode) { settings.connectionMode = $0 }
+                            .help("选择平板连接方式：USB 有线或局域网 Wi‑Fi")
+                    }
+                    Text("单台副屏支持 USB 或局域网 Wi‑Fi 连接；切换连接方式会断开当前平板。")
+                        .font(.system(size: 10))
+                        .foregroundColor(.secondary.opacity(0.75))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
-                if settings.isRunning {
-                    Text("请先停止服务再修改端口")
-                        .font(.system(size: 10))
-                        .foregroundColor(.orange)
-                } else if settings.connectionMode == .wireless {
-                    Text("修改端口后需在平板端重新扫码或输入新端口配对。")
-                        .font(.system(size: 10))
-                        .foregroundColor(.secondary)
-                } else if settings.port != 54321 {
-                    Text("已使用自定义端口，Android 端需填写相同端口。")
-                        .font(.system(size: 10))
-                        .foregroundColor(.secondary)
+                Divider()
+
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("服务端口")
+                            .font(.system(size: 12, weight: .medium))
+                        Spacer()
+                        TextField("端口", value: $settings.port, format: .number.grouping(.never))
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 80)
+                            .disabled(settings.isRunning)
+                    }
+
+                    if settings.isRunning {
+                        Text("请先停止服务再修改端口")
+                            .font(.system(size: 10))
+                            .foregroundColor(.orange)
+                    } else if settings.connectionMode == .wireless {
+                        Text("修改端口后需在平板端重新扫码或输入新端口配对。")
+                            .font(.system(size: 10))
+                            .foregroundColor(.secondary)
+                    } else if settings.port != 54321 {
+                        Text("已使用自定义端口，Android 端需填写相同端口。")
+                            .font(.system(size: 10))
+                            .foregroundColor(.secondary)
+                    }
                 }
             }
         }
@@ -1010,10 +999,7 @@ struct SettingsView: View {
             WirelessSection(settings: settings,
                             pairedDeviceStore: (NSApp.delegate as? AppDelegate)?.pairedDeviceStore ?? PairedDeviceStore())
         }
-    }
 
-    @ViewBuilder
-    private var generalPane: some View {
         // Startup / headless behaviour
         FrostedGroupBox(title: "启动选项", icon: "power") {
             VStack(alignment: .leading, spacing: 12) {
