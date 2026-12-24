@@ -36,10 +36,17 @@ if [ -z "${ANDROID_HOME:-}" ]; then
     done
 fi
 
-if [ -z "${SIDESCREEN_KEYSTORE_PATH:-}" ] && [ -f "$HOME/.keystores/droidcar-release.env" ]; then
-    # shellcheck disable=SC1090
-    source "$HOME/.keystores/droidcar-release.env"
-    echo "Using local release keystore: $SIDESCREEN_KEYSTORE_PATH"
+if [ -z "${SIDESCREEN_KEYSTORE_PATH:-}" ]; then
+    for env_file in \
+        "$ROOT_DIR/../keystores/droidcar-release.env" \
+        "$HOME/.keystores/droidcar-release.env"; do
+        if [ -f "$env_file" ]; then
+            # shellcheck disable=SC1090
+            source "$env_file"
+            echo "Using local release keystore: $SIDESCREEN_KEYSTORE_PATH"
+            break
+        fi
+    done
 fi
 
 echo "Using JAVA_HOME=$JAVA_HOME"
