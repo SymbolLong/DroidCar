@@ -283,11 +283,18 @@
                     app:strokeWidth="1dp" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
+            <!-- Shared fixed-min-height container so switching USB / Wi-Fi never resizes the card -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="276dp">
+
             <!-- ============= USB MODE CONTENT ============= -->
             <LinearLayout
                 android:id="@+id/usbModeContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
                 android:orientation="vertical">
 
             <!-- Connection Checklist -->
@@ -298,7 +305,7 @@
                 android:orientation="vertical"
                 android:padding="14dp"
                 android:background="@drawable/instruction_bg"
-                android:layout_marginBottom="16dp">
+                android:layout_marginBottom="12dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -433,24 +440,14 @@
 
             </LinearLayout>
 
-            <!-- Connect Button -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/connectButton"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:text="@string/action_connect"
-                android:textSize="17sp"
-                android:textStyle="bold"
-                app:cornerRadius="16dp"
-                app:backgroundTint="#007AFF"
-                android:layout_marginBottom="14dp" />
-
-            <!-- Status Section -->
+            <!-- Status Section (above Connect button) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
                 android:layout_marginBottom="12dp">
 
                 <View
@@ -466,9 +463,20 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/status_ready"
-                    android:textColor="#AAAAAA"
+                    android:textColor="#CCCCCC"
                     android:textSize="13sp" />
             </LinearLayout>
+
+            <!-- Connect Button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/connectButton"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:text="@string/action_connect"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                app:cornerRadius="16dp"
+                app:backgroundTint="#007AFF" />
 
             </LinearLayout>
             <!-- ============= /USB MODE CONTENT ============= -->
@@ -478,6 +486,7 @@
                 android:id="@+id/wirelessModeContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
                 android:orientation="vertical"
                 android:visibility="gone">
 
@@ -546,7 +555,10 @@
                         android:text="@string/wireless_pair_desc"
                         android:textColor="#B4BAC4"
                         android:textSize="13sp"
-                        android:gravity="center"
+                        android:lineSpacingExtra="4dp"
+                        android:gravity="start"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
                         android:layout_marginBottom="16dp" />
 
                     <LinearLayout
@@ -868,26 +880,7 @@
             </LinearLayout>
             <!-- ============= /WIRELESS MODE CONTENT ============= -->
 
-            <!-- Pure Chinese illustrated usage guide (prominent bordered button) -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/usageGuideButton"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="4dp"
-                android:text="@string/action_usage_guide"
-                android:textColor="#A8C9FF"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                app:icon="@drawable/ic_guide_book"
-                app:iconSize="18dp"
-                app:iconPadding="8dp"
-                app:iconGravity="textStart"
-                app:iconTint="#93C5FD"
-                app:cornerRadius="14dp"
-                app:strokeColor="#668AB4FF"
-                app:strokeWidth="1.2dp"
-                app:backgroundTint="#1F007AFF" />
+            </FrameLayout>
 
             <!-- Hidden disconnect button reference (needed by code) -->
             <com.google.android.material.button.MaterialButton
@@ -898,6 +891,34 @@
 
         </LinearLayout>
         </androidx.core.widget.NestedScrollView>
+
+        <!-- Top-right "?" Usage Guide icon button with rotating 3-color ring -->
+        <FrameLayout
+            android:id="@+id/usageGuideButton"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_gravity="top|end"
+            android:layout_margin="14dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/action_usage_guide">
+
+            <com.sidescreen.app.TricolorRingView
+                android:id="@+id/usageGuideRing"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <ImageView
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_gravity="center"
+                android:background="@drawable/circle_icon_btn_bg"
+                android:padding="7dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_help_question"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
     </FrameLayout>
 
     <!-- Hidden log text (needed by code) -->

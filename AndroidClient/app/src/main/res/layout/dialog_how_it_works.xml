@@ -61,6 +61,17 @@
                         android:textSize="12sp"
                         android:layout_marginTop="2dp" />
                 </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/guideTopCloseButton"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/circle_icon_btn_bg"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_close"
+                    android:contentDescription="@string/action_close" />
             </LinearLayout>
 
             <!-- Topology Diagram -->

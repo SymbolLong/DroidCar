@@ -69,6 +69,17 @@
                         android:textSize="12sp"
                         android:layout_marginTop="2dp" />
                 </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/codePairCloseButton"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/circle_icon_btn_bg"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_close"
+                    android:contentDescription="@string/action_close" />
             </LinearLayout>
 
             <!-- Host + Port side-by-side -->
@@ -86,6 +97,8 @@
                     android:layout_marginEnd="8dp"
                     android:hint="@string/code_pair_host_label"
                     android:textColorHint="#9CA3AF"
+                    app:placeholderText="192.168.1.24"
+                    app:placeholderTextColor="#6B7280"
                     app:boxBackgroundColor="#0FFFFFFF"
                     app:boxCornerRadiusTopStart="14dp"
                     app:boxCornerRadiusTopEnd="14dp"
@@ -100,9 +113,7 @@
                         android:id="@+id/codePairHost"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="192.168.1.24"
                         android:textColor="#FFFFFF"
-                        android:textColorHint="#6B7280"
                         android:textSize="15sp"
                         android:inputType="phone"
                         android:digits="0123456789."
@@ -149,6 +160,8 @@
                 android:layout_height="wrap_content"
                 android:hint="@string/code_pair_code_label"
                 android:textColorHint="#9CA3AF"
+                app:placeholderText="4729-3185"
+                app:placeholderTextColor="#6B7280"
                 app:boxBackgroundColor="#0FFFFFFF"
                 app:boxCornerRadiusTopStart="14dp"
                 app:boxCornerRadiusTopEnd="14dp"
@@ -163,9 +176,7 @@
                     android:id="@+id/codePairCode"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="4729-3185"
                     android:textColor="#FFFFFF"
-                    android:textColorHint="#6B7280"
                     android:textSize="20sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.18"

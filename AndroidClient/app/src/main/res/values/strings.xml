@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">安航</string>
     <string name="app_subtitle">将 Android 平板变为 Mac 的局域网副屏</string>
-    <string name="app_three_no_badge">纯局域网安全运行 · 无广告 · 无特权 · 无收费</string>
+    <string name="app_three_no_badge">纯局域网安全运行 · 无广告 · 无收费 · 无限制</string>
 
     <!-- Floating stats bar -->
     <string name="stat_fps">FPS</string>
@@ -11,8 +11,8 @@
     <string name="stat_rtt">延迟</string>
 
     <!-- Mode toggle -->
-    <string name="mode_usb">USB 有线</string>
-    <string name="mode_wireless">无线局域网</string>
+    <string name="mode_usb">USB</string>
+    <string name="mode_wireless">Wi‑Fi</string>
 
     <!-- USB checklist -->
     <string name="usb_checklist_title">USB 连接检查</string>
@@ -43,7 +43,7 @@
     <string name="wireless_connecting_to">正在连接 %1$s</string>
     <string name="wireless_reconnecting_to">正在重连 %1$s</string>
     <string name="wireless_pair_title">配对 Mac 局域网服务</string>
-    <string name="wireless_pair_desc">在 Mac 端「安航 → 通用」切至 Wi‑Fi 并启动服务，扫码或输入配对码即可连接</string>
+    <string name="wireless_pair_desc">1. 在 Mac 端「安航 → 通用」切至 Wi‑Fi 并启动服务\n2. 扫码或输入 8 位配对码即可建立局域网连接</string>
     <string name="action_scan_qr">扫码连接</string>
     <string name="action_enter_code_short">输入配对码</string>
     <string name="wireless_status_connected">● 已连接</string>
@@ -81,10 +81,10 @@
     <string name="guide_step1_title">第一步：在 Mac 上启动服务</string>
     <string name="guide_step1_desc">打开 Mac 端「安航 (DroidCar)」，首次使用按提示授予「屏幕录制」与「辅助功能」权限，随后点击「启动服务」。</string>
     <string name="guide_step2_title">第二步：选择 USB 或无线局域网连接</string>
-    <string name="guide_step2_desc">• USB 有线（最低延迟）：开启平板「开发者选项 → USB 调试」并用数据线连接 Mac，待检查项全部变绿后点击「连接」。\n• 无线局域网：将 Mac 与平板连至同一局域网 Wi‑Fi，切换至「无线局域网」，扫描 Mac 端二维码或输入 8 位配对码。</string>
+    <string name="guide_step2_desc">• USB 有线（最低延迟）：开启平板「开发者选项 → USB 调试」并用数据线连接 Mac，待检查项全部变绿后点击「连接」。\n• Wi‑Fi 局域网：将 Mac 与平板连至同一局域网 Wi‑Fi，切换至「Wi‑Fi」，扫描 Mac 端二维码或输入 8 位配对码。</string>
     <string name="guide_step3_title">第三步：副屏调节与触控操作</string>
     <string name="guide_step3_desc">• 自动分辨率：连接后 Mac 端默认按平板最佳比例自动匹配分辨率，也可在「显示」页手动切换或调整 HiDPI。\n• 隐藏设置与断开：投屏时点击角落 ⚙ 按钮可调整浮层或断开连接；隐藏图标后用系统返回手势即可临时唤出。</string>
-    <string name="guide_footer_note">纯局域网安全运行 · 无广告 · 无特权 · 无收费</string>
+    <string name="guide_footer_note">纯局域网安全运行 · 无广告 · 无收费 · 无限制</string>
 
     <!-- QR Scanner -->
     <string name="qr_aim_hint">请将相机对准 Mac 屏幕上的配对二维码</string>

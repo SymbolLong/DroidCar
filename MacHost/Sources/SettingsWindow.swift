@@ -249,13 +249,6 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             VStack(spacing: 3) {
                 ForEach(SettingsPane.allCases) { item in
-                    if item == .general {
-                        Rectangle()
-                            .fill(Color.primary.opacity(0.06))
-                            .frame(height: 1)
-                            .padding(.vertical, 6)
-                            .padding(.horizontal, 6)
-                    }
                     SidebarItem(pane: item, isSelected: pane == item) { select(item) }
                 }
             }
@@ -642,107 +635,6 @@ struct SettingsView: View {
             }
         }
 
-        // Orientation & Mirroring
-        FrostedGroupBox(title: "方向", icon: "rotate.right") {
-            VStack(alignment: .leading, spacing: 12) {
-                // Rotation
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("画面旋转")
-                        .font(.system(size: 11))
-                        .foregroundColor(.secondary)
-
-                    HStack(spacing: 12) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 4)
-                                .stroke(Color.accentColor.opacity(0.5), lineWidth: 1)
-                                .frame(width: 80, height: 50)
-                                .scaleEffect(x: settings.flipHorizontal ? -1 : 1, y: settings.flipVertical ? -1 : 1)
-                                .rotationEffect(.degrees(Double(settings.rotation)))
-
-                            Text(settings.rotation == 90 || settings.rotation == 270 ? "竖屏" : "横屏")
-                                .font(.system(size: 8))
-                                .foregroundColor(.secondary)
-                        }
-                        .frame(width: 100, height: 80)
-
-                        VStack(spacing: 6) {
-                            HStack(spacing: 6) {
-                                RotationButton(degrees: 270, label: "270°", isSelected: settings.rotation == 270) {
-                                    settings.rotation = 270
-                                }
-                                RotationButton(degrees: 0, label: "0°", isSelected: settings.rotation == 0) {
-                                    settings.rotation = 0
-                                }
-                                RotationButton(degrees: 90, label: "90°", isSelected: settings.rotation == 90) {
-                                    settings.rotation = 90
-                                }
-                            }
-                            HStack(spacing: 6) {
-                                Spacer()
-                                RotationButton(degrees: 180, label: "180°", isSelected: settings.rotation == 180) {
-                                    settings.rotation = 180
-                                }
-                                Spacer()
-                            }
-                        }
-                    }
-
-                    if settings.rotation == 90 || settings.rotation == 270 {
-                        Text("显示器将以竖屏方向运行")
-                            .font(.system(size: 10))
-                            .foregroundColor(.accentColor)
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("水平翻转")
-                                .font(.system(size: 11))
-                                .foregroundColor(.secondary)
-                            Text("左右镜像画面")
-                                .font(.system(size: 10))
-                                .foregroundColor(.secondary.opacity(0.7))
-                        }
-                        Spacer()
-                        Toggle("", isOn: $settings.flipHorizontal)
-                            .toggleStyle(.switch)
-                            .controlSize(.mini)
-                    }
-
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("垂直翻转")
-                                .font(.system(size: 11))
-                                .foregroundColor(.secondary)
-                            Text("上下镜像画面")
-                                .font(.system(size: 10))
-                                .foregroundColor(.secondary.opacity(0.7))
-                        }
-                        Spacer()
-                        Toggle("", isOn: $settings.flipVertical)
-                            .toggleStyle(.switch)
-                            .controlSize(.mini)
-                    }
-                }
-                .padding(.top, 2)
-
-                HStack {
-                    Spacer()
-                    Button(action: {
-                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.displays?displayArrangement")!)
-                    }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "rectangle.connected.to.line.below")
-                            Text("排列显示器…")
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                }
-            }
-        }
-
         // Refresh Rate (own block)
         FrostedGroupBox(title: "刷新率", icon: "speedometer") {
             VStack(alignment: .leading, spacing: 8) {
@@ -930,6 +822,107 @@ struct SettingsView: View {
                     }
                     .padding(.leading, 4)
                     .foregroundColor(.secondary)
+                }
+            }
+        }
+
+        // Orientation & Mirroring (placed at bottom of Display pane)
+        FrostedGroupBox(title: "方向", icon: "rotate.right") {
+            VStack(alignment: .leading, spacing: 12) {
+                // Rotation
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("画面旋转")
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+
+                    HStack(spacing: 12) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 4)
+                                .stroke(Color.accentColor.opacity(0.5), lineWidth: 1)
+                                .frame(width: 80, height: 50)
+                                .scaleEffect(x: settings.flipHorizontal ? -1 : 1, y: settings.flipVertical ? -1 : 1)
+                                .rotationEffect(.degrees(Double(settings.rotation)))
+
+                            Text(settings.rotation == 90 || settings.rotation == 270 ? "竖屏" : "横屏")
+                                .font(.system(size: 8))
+                                .foregroundColor(.secondary)
+                        }
+                        .frame(width: 100, height: 80)
+
+                        VStack(spacing: 6) {
+                            HStack(spacing: 6) {
+                                RotationButton(degrees: 270, label: "270°", isSelected: settings.rotation == 270) {
+                                    settings.rotation = 270
+                                }
+                                RotationButton(degrees: 0, label: "0°", isSelected: settings.rotation == 0) {
+                                    settings.rotation = 0
+                                }
+                                RotationButton(degrees: 90, label: "90°", isSelected: settings.rotation == 90) {
+                                    settings.rotation = 90
+                                }
+                            }
+                            HStack(spacing: 6) {
+                                Spacer()
+                                RotationButton(degrees: 180, label: "180°", isSelected: settings.rotation == 180) {
+                                    settings.rotation = 180
+                                }
+                                Spacer()
+                            }
+                        }
+                    }
+
+                    if settings.rotation == 90 || settings.rotation == 270 {
+                        Text("显示器将以竖屏方向运行")
+                            .font(.system(size: 10))
+                            .foregroundColor(.accentColor)
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("水平翻转")
+                                .font(.system(size: 11))
+                                .foregroundColor(.secondary)
+                            Text("左右镜像画面")
+                                .font(.system(size: 10))
+                                .foregroundColor(.secondary.opacity(0.7))
+                        }
+                        Spacer()
+                        Toggle("", isOn: $settings.flipHorizontal)
+                            .toggleStyle(.switch)
+                            .controlSize(.mini)
+                    }
+
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("垂直翻转")
+                                .font(.system(size: 11))
+                                .foregroundColor(.secondary)
+                            Text("上下镜像画面")
+                                .font(.system(size: 10))
+                                .foregroundColor(.secondary.opacity(0.7))
+                        }
+                        Spacer()
+                        Toggle("", isOn: $settings.flipVertical)
+                            .toggleStyle(.switch)
+                            .controlSize(.mini)
+                    }
+                }
+                .padding(.top, 2)
+
+                HStack {
+                    Spacer()
+                    Button(action: {
+                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.displays?displayArrangement")!)
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "rectangle.connected.to.line.below")
+                            Text("排列显示器…")
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                 }
             }
         }
@@ -1368,21 +1361,24 @@ struct AboutContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
+                HStack(spacing: 14) {
                     Image(nsImage: NSApp.applicationIconImage)
                         .resizable()
                         .interpolation(.high)
-                        .frame(width: 52, height: 52)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .frame(width: 56, height: 56)
+                        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                         .shadow(color: Color.black.opacity(0.25), radius: 8, y: 4)
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text("\(AppInfo.displayName) (\(AppInfo.englishName))")
-                                .font(.system(size: 17, weight: .bold, design: .rounded))
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 7) {
+                            Text(AppInfo.displayName)
+                                .font(.system(size: 19, weight: .bold, design: .rounded))
                             LanBadge()
                         }
+                        Text("英文名称：\(AppInfo.englishName)")
+                            .font(.system(size: 12.5, weight: .medium))
+                            .foregroundColor(.primary.opacity(0.85))
                         Text("版本 \(AppInfo.version) · \(AppInfo.bundleIdentifier)")
-                            .font(.system(size: 12))
+                            .font(.system(size: 11.5))
                             .foregroundColor(.secondary)
                     }
                     Spacer()
@@ -1391,28 +1387,124 @@ struct AboutContent: View {
                 Divider()
 
                 Text("将 Android 平板或手机变为 Mac 的独立副屏，支持 USB 有线与纯局域网 Wi‑Fi 连接。")
-                    .font(.system(size: 12))
+                    .font(.system(size: 12.5))
                     .foregroundColor(.secondary)
+                    .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frostedCard()
 
             FrostedGroupBox(title: "三无承诺与纯局域网安全", icon: "lock.shield") {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("• 无广告 · 无特权 · 无收费：完全开源免费（MIT），所有功能无分级无解锁限制。")
-                    Text("• 零外网访问：不内置自动更新、不含遥测统计，不会主动发起任何外网连接。")
-                    Text("• 防外网识别：仅放行 RFC 1918 私有局域网 IP 与 USB 回环，静默拒绝 VPN 与公网来源。")
-                    Text("• 手动更新：如需新版本请通过浏览器手动访问 GitHub Releases 下载：")
-                    Text(AppInfo.githubRepoText)
-                        .font(.system(size: 11, design: .monospaced))
-                        .textSelection(.enabled)
-                        .padding(.top, 2)
-                    Text("• 开源致谢：\(AppInfo.upstreamCredit) · 原作者 Tran Vuong Quoc Dat")
-                        .padding(.top, 2)
+                VStack(alignment: .leading, spacing: 14) {
+                    aboutFeatureRow(
+                        icon: "checkmark.shield.fill",
+                        color: .green,
+                        title: "无广告 · 无收费 · 无限制",
+                        detail: "完全开源免费（MIT），无账号、无 Pro 分级与功能锁，所有能力全部开放。"
+                    )
+
+                    Divider().opacity(0.45)
+
+                    aboutFeatureRow(
+                        icon: "wifi.slash",
+                        color: .blue,
+                        title: "零外网访问",
+                        detail: "不内置自动更新、不含遥测统计，应用进程不会主动发起任何外网连接。"
+                    )
+
+                    Divider().opacity(0.45)
+
+                    aboutFeatureRow(
+                        icon: "network.badge.shield.half.filled",
+                        color: .cyan,
+                        title: "防外网识别",
+                        detail: "仅放行 RFC 1918 私有局域网 IP 与 USB 回环，静默拒绝 VPN 与公网来源。"
+                    )
+
+                    Divider().opacity(0.45)
+
+                    HStack(alignment: .top, spacing: 11) {
+                        aboutIconBadge(icon: "arrow.down.circle.fill", color: .teal)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("手动更新")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(.primary)
+                            Text("如需新版本，可点击下方链接在浏览器中手动访问 GitHub Releases 下载：")
+                                .font(.system(size: 12))
+                                .foregroundColor(.secondary)
+                                .lineSpacing(3)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Link(destination: AppInfo.githubReleasesURL) {
+                                HStack(spacing: 4) {
+                                    Text(AppInfo.githubReleasesText)
+                                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                    Image(systemName: "arrow.up.right.square")
+                                        .font(.system(size: 11))
+                                }
+                            }
+                            .padding(.top, 1)
+                        }
+                    }
+
+                    Divider().opacity(0.45)
+
+                    HStack(alignment: .top, spacing: 11) {
+                        aboutIconBadge(icon: "chevron.left.forwardslash.chevron.right", color: .purple)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("开源致谢")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(.primary)
+                            HStack(spacing: 4) {
+                                Text("基于")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(.secondary)
+                                Link(destination: AppInfo.upstreamProjectURL) {
+                                    HStack(spacing: 3) {
+                                        Text(AppInfo.upstreamProjectName)
+                                            .font(.system(size: 12, weight: .medium))
+                                        Image(systemName: "arrow.up.right")
+                                            .font(.system(size: 9.5, weight: .semibold))
+                                    }
+                                }
+                                Text("(MIT) 二次开发")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                    }
                 }
-                .font(.system(size: 11))
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+            }
+        }
+    }
+
+    private func aboutIconBadge(icon: String, color: Color) -> some View {
+        Image(systemName: icon)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundColor(color)
+            .frame(width: 28, height: 28)
+            .background {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(color.opacity(0.14))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(color.opacity(0.28), lineWidth: 1)
+                    }
+            }
+    }
+
+    private func aboutFeatureRow(icon: String, color: Color, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: 11) {
+            aboutIconBadge(icon: icon, color: color)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.primary)
+                Text(detail)
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

@@ -87,6 +87,7 @@ class MainActivity : AppCompatActivity() {
     private val checklistHandler = Handler(Looper.getMainLooper())
     private var checklistRunnable: Runnable? = null
     private var isConnected = false // Track connection state to prevent checklist conflicts
+    private var guideRingAnimator: android.animation.ObjectAnimator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -402,9 +403,34 @@ class MainActivity : AppCompatActivity() {
 
         binding.usbAdvancedButton.setOnClickListener { showUsbAdvancedDialog() }
         binding.usageGuideButton.setOnClickListener { showUsageGuideDialog() }
+        startGuideRingAnimation()
 
         // Initial status
         updateStatus(getString(R.string.status_ready))
+    }
+
+    private fun startGuideRingAnimation() {
+        if (isConnected || binding.settingsPanel.visibility != View.VISIBLE) return
+        val anim =
+            guideRingAnimator
+                ?: android.animation.ObjectAnimator
+                    .ofFloat(binding.usageGuideRing, View.ROTATION, 0f, 360f)
+                    .apply {
+                        duration = 3600L
+                        repeatCount = android.animation.ValueAnimator.INFINITE
+                        interpolator = android.view.animation.LinearInterpolator()
+                    }.also { guideRingAnimator = it }
+        if (!anim.isStarted) {
+            anim.start()
+        } else if (anim.isPaused) {
+            anim.resume()
+        }
+    }
+
+    private fun pauseGuideRingAnimation() {
+        guideRingAnimator?.let {
+            if (it.isRunning) it.pause()
+        }
     }
 
     /** Shows the dark-card USB host/port advanced settings dialog. */
@@ -419,6 +445,7 @@ class MainActivity : AppCompatActivity() {
         val portField = dialog.findViewById<android.widget.EditText>(R.id.usbAdvPortInput)
         val errorText = dialog.findViewById<TextView>(R.id.usbAdvError)
         val resetButton = dialog.findViewById<View>(R.id.usbAdvResetButton)
+        val closeButton = dialog.findViewById<View>(R.id.usbAdvCloseButton)
         val cancelButton = dialog.findViewById<View>(R.id.usbAdvCancelButton)
         val saveButton = dialog.findViewById<View>(R.id.usbAdvSaveButton)
 
@@ -431,6 +458,7 @@ class MainActivity : AppCompatActivity() {
             errorText.visibility = View.GONE
         }
 
+        closeButton.setOnClickListener { dialog.dismiss() }
         cancelButton.setOnClickListener { dialog.dismiss() }
 
         saveButton.setOnClickListener {
@@ -482,6 +510,7 @@ class MainActivity : AppCompatActivity() {
         dialog.setContentView(R.layout.dialog_how_it_works)
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dialog.findViewById<View>(R.id.closeGuideButton).setOnClickListener { dialog.dismiss() }
+        dialog.findViewById<View>(R.id.guideTopCloseButton).setOnClickListener { dialog.dismiss() }
         dialog.setOnDismissListener { enableFullscreenMode() }
         dialog.show()
         dialog.window?.let { enableFullscreenMode(it) }
@@ -1174,6 +1203,7 @@ class MainActivity : AppCompatActivity() {
                     stopChecklistUpdates()
                     enableFullscreenMode()
                     binding.settingsPanel.visibility = View.GONE
+                    pauseGuideRingAnimation()
                     applySettingsButtonVisibility()
                     restoreSettingsButtonPosition()
                     updateOverlayVisibility(prefs.showStatsOverlay)
@@ -1194,6 +1224,7 @@ class MainActivity : AppCompatActivity() {
                     enableFullscreenMode()
                     resetOrientationToSensor()
                     binding.settingsPanel.visibility = View.VISIBLE
+                    startGuideRingAnimation()
                     binding.settingsButton.visibility = View.GONE
                     binding.statusBar.visibility = View.GONE
                     val mode = prefs.connectionMode
@@ -1262,6 +1293,7 @@ class MainActivity : AppCompatActivity() {
         val portField = dialog.findViewById<android.widget.EditText>(R.id.codePairPort)
         val codeField = dialog.findViewById<android.widget.EditText>(R.id.codePairCode)
         val errorText = dialog.findViewById<TextView>(R.id.codePairError)
+        val closeButton = dialog.findViewById<View>(R.id.codePairCloseButton)
         val cancelButton = dialog.findViewById<View>(R.id.codePairCancelButton)
         val pairButton = dialog.findViewById<MaterialButton>(R.id.codePairSubmitButton)
 
@@ -1272,6 +1304,7 @@ class MainActivity : AppCompatActivity() {
             portField.setText(cached.port.toString())
         }
 
+        closeButton.setOnClickListener { dialog.dismiss() }
         cancelButton.setOnClickListener { dialog.dismiss() }
 
         pairButton.setOnClickListener {
@@ -1465,6 +1498,7 @@ class MainActivity : AppCompatActivity() {
                             enableFullscreenMode()
 
                             binding.settingsPanel.visibility = View.GONE
+                            pauseGuideRingAnimation()
                             applySettingsButtonVisibility()
                             restoreSettingsButtonPosition()
                             updateOverlayVisibility(prefs.showStatsOverlay)
@@ -1479,6 +1513,7 @@ class MainActivity : AppCompatActivity() {
                             resetOrientationToSensor()
 
                             binding.settingsPanel.visibility = View.VISIBLE
+                            startGuideRingAnimation()
                             binding.settingsButton.visibility = View.GONE
                             binding.statusBar.visibility = View.GONE
 
@@ -1719,11 +1754,19 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         enableFullscreenMode()
+        startGuideRingAnimation()
         // No online update check: DroidCar is strictly offline/LAN-only.
+    }
+
+    override fun onPause() {
+        super.onPause()
+        pauseGuideRingAnimation()
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        guideRingAnimator?.cancel()
+        guideRingAnimator = null
         stopChecklistUpdates()
         cleanup()
     }

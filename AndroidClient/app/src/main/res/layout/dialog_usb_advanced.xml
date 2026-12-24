@@ -70,17 +70,16 @@
                         android:layout_marginTop="2dp" />
                 </LinearLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/usbAdvResetButton"
-                    style="?attr/borderlessButtonStyle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:minWidth="0dp"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="10dp"
-                    android:text="@string/action_restore_default"
-                    android:textColor="#8AB4FF"
-                    android:textSize="12sp" />
+                <ImageButton
+                    android:id="@+id/usbAdvCloseButton"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/circle_icon_btn_bg"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_close"
+                    android:contentDescription="@string/action_close" />
             </LinearLayout>
 
             <!-- Host + Port side-by-side -->
@@ -153,13 +152,36 @@
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
 
-            <TextView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/usb_advanced_lan_note"
-                android:textColor="#8A92A0"
-                android:textSize="11sp"
-                android:layout_marginTop="8dp" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="8dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/usb_advanced_lan_note"
+                    android:textColor="#8A92A0"
+                    android:textSize="11sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/usbAdvResetButton"
+                    style="?attr/borderlessButtonStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="4dp"
+                    android:text="@string/action_restore_default"
+                    android:textColor="#8AB4FF"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <!-- Error banner -->
             <TextView
