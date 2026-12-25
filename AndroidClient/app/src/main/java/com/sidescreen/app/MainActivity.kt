@@ -86,7 +86,11 @@ class MainActivity : AppCompatActivity() {
     // Checklist status handler
     private val checklistHandler = Handler(Looper.getMainLooper())
     private var checklistRunnable: Runnable? = null
-    private var isConnected = false // Track connection state to prevent checklist conflicts
+    private var isConnected = false
+        set(value) {
+            field = value
+            if (!value) resetZoom()
+        }
     private var guideRingAnimator: android.animation.ObjectAnimator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -363,12 +367,11 @@ class MainActivity : AppCompatActivity() {
             binding.textureView.surfaceTexture?.let { currentTextureSurface = Surface(it) }
         }
 
-        binding.surfaceView.setOnTouchListener { view, event ->
-            handleTouch(view, event)
-            true
+        binding.videoTouch.addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
+            if (r - l != oldR - oldL || b - t != oldB - oldT) resetZoom()
         }
-        binding.textureView.setOnTouchListener { view, event ->
-            handleTouch(view, event)
+        binding.videoTouch.setOnTouchListener { view, event ->
+            if (isConnected && view.width > 0 && view.height > 0) handleTouch(view, event)
             true
         }
     }
@@ -832,7 +835,9 @@ class MainActivity : AppCompatActivity() {
             this,
             object : androidx.activity.OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (isConnected && prefs.hideSettingsButton &&
+                    if (isConnected && viewport.scale > 1f) {
+                        resetZoom()
+                    } else if (isConnected && prefs.hideSettingsButton &&
                         binding.settingsButton.visibility != View.VISIBLE
                     ) {
                         revealSettingsButtonTemporarily()
@@ -1571,7 +1576,8 @@ class MainActivity : AppCompatActivity() {
                         }
 
                         else -> {
-                            "连接失败：${e.message}\n\n请检查：\n• Mac 上已启动安航服务\n• USB 连接正常\n• 已执行：adb reverse tcp:$port tcp:$port"
+                            "连接失败：${e.message}\n\n请检查：\n• Mac 上已启动安航服务\n• USB 连接正常\n" +
+                                "• 已执行：adb reverse tcp:$port tcp:$port"
                         }
                     }
                 updateStatus(getString(R.string.status_connect_failed))
@@ -1636,58 +1642,109 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val viewport = VideoViewport()
+    private var localGesture = false
+    private var ignoreUntilLift = false
+    private var dragCandidate = false
+
+    private fun resetZoom() {
+        viewport.reset()
+        updateViewport()
+    }
+
+    private fun updateViewport() {
+        fun transform(view: View) {
+            view.pivotX = 0f
+            view.pivotY = 0f
+            view.scaleX = viewport.scale
+            view.scaleY = viewport.scale
+            view.translationX = viewport.left
+            view.translationY = viewport.top
+        }
+        transform(binding.surfaceView)
+        transform(binding.textureView)
+    }
+
+    private fun consumeLocalGesture(
+        view: View,
+        event: MotionEvent,
+    ): Boolean {
+        val action = event.actionMasked
+        if (action == MotionEvent.ACTION_DOWN) {
+            localGesture = false
+            ignoreUntilLift = false
+            dragCandidate = false
+        }
+        if (ignoreUntilLift) return true
+        // A move following the host's 500 ms long press may hold a mouse button.
+        // End that drag normally before handing control to the viewport.
+        if (!localGesture && action == MotionEvent.ACTION_MOVE && event.eventTime - event.downTime >= 500) {
+            dragCandidate = true
+        }
+
+        if (!localGesture && (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_CANCEL)) {
+            // A two-finger UP resets the v1 Mac gesture state without committing a click.
+            inputPredictor.reset()
+            if (dragCandidate) {
+                val x = viewport.normalizedX(event.x, view.width)
+                val y = viewport.normalizedY(event.y, view.height)
+                streamClient?.sendTouch(
+                    if (displayFlipHorizontal) 1f - x else x,
+                    if (displayFlipVertical) 1f - y else y,
+                    2,
+                )
+            } else {
+                streamClient?.sendTouch(0f, 0f, 2, 2)
+            }
+            localGesture = true
+        }
+        // Consume the remaining finger too, until a fresh DOWN starts a new gesture.
+        if (!localGesture) return false
+        if (event.pointerCount > 2) {
+            ignoreUntilLift = true
+            return true
+        }
+        if (event.pointerCount == 2 &&
+            (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_MOVE)
+        ) {
+            val x = (event.x + event.getX(1)) / 2
+            val y = (event.y + event.getY(1)) / 2
+            val span = kotlin.math.hypot(event.x - event.getX(1), event.y - event.getY(1))
+            if (action == MotionEvent.ACTION_POINTER_DOWN) {
+                viewport.begin(x, y, span)
+            } else {
+                viewport.move(x, y, span, view.width, view.height)
+                updateViewport()
+            }
+        }
+        return true
+    }
+
     private fun handleTouch(
         view: View,
         event: MotionEvent,
     ) {
-        val rawX = event.x / view.width.toFloat()
-        val rawY = event.y / view.height.toFloat()
+        if (consumeLocalGesture(view, event)) return
+        val rawX = viewport.normalizedX(event.x, view.width)
+        val rawY = viewport.normalizedY(event.y, view.height)
         val x = if (displayFlipHorizontal) 1f - rawX else rawX
         val y = if (displayFlipVertical) 1f - rawY else rawY
-        val pointerCount = event.pointerCount.coerceAtMost(2)
-
-        var x2 = 0f
-        var y2 = 0f
-        if (pointerCount >= 2) {
-            val rawX2 = event.getX(1) / view.width.toFloat()
-            val rawY2 = event.getY(1) / view.height.toFloat()
-            x2 = if (displayFlipHorizontal) 1f - rawX2 else rawX2
-            y2 = if (displayFlipVertical) 1f - rawY2 else rawY2
-        }
-
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 inputPredictor.reset()
                 inputPredictor.addSample(x, y)
-                streamClient?.sendTouch(x, y, 0, pointerCount, x2, y2)
-            }
-
-            MotionEvent.ACTION_POINTER_DOWN -> {
-                streamClient?.sendTouch(x, y, 0, pointerCount, x2, y2)
+                streamClient?.sendTouch(x, y, 0)
             }
 
             MotionEvent.ACTION_MOVE -> {
-                if (pointerCount == 1) {
-                    inputPredictor.addSample(x, y)
-                    val (px, py) = inputPredictor.predictPosition(12f)
-                    streamClient?.sendTouch(px, py, 1, 1)
-                } else {
-                    streamClient?.sendTouch(x, y, 1, pointerCount, x2, y2)
-                }
+                inputPredictor.addSample(x, y)
+                val (px, py) = inputPredictor.predictPosition(12f)
+                streamClient?.sendTouch(px, py, 1)
             }
 
             MotionEvent.ACTION_UP -> {
                 inputPredictor.reset()
-                streamClient?.sendTouch(x, y, 2, 1)
-            }
-
-            MotionEvent.ACTION_POINTER_UP -> {
-                streamClient?.sendTouch(x, y, 2, pointerCount, x2, y2)
-            }
-
-            MotionEvent.ACTION_CANCEL -> {
-                inputPredictor.reset()
-                streamClient?.sendTouch(x, y, 2, 1)
+                streamClient?.sendTouch(x, y, 2)
             }
         }
     }

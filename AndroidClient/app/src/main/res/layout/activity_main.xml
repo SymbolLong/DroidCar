@@ -26,6 +26,13 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <!-- Keep gesture coordinates stationary when either video renderer is scaled. -->
+    <View
+        android:id="@+id/videoTouch"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+
     <!-- Modern Floating Status Bar (Top) -->
     <androidx.cardview.widget.CardView
         android:id="@+id/statusBar"
