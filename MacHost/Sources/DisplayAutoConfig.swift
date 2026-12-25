@@ -13,6 +13,11 @@ enum DisplayAutoConfig {
         let physicalWidth: Int
         let physicalHeight: Int
 
+        // Bound the backing store to 4K ultrawide-class workloads.
+        var canSupersample: Bool {
+            !hiDPI && max(physicalWidth, physicalHeight) <= 2560 && physicalWidth * physicalHeight <= 3_686_400
+        }
+
         var summaryText: String {
             let formatted = resolution.replacingOccurrences(of: "x", with: " × ")
             return hiDPI ? "\(formatted) HiDPI（2× 物理 \(physicalWidth) × \(physicalHeight)）" : "\(formatted)（原生 1:1）"

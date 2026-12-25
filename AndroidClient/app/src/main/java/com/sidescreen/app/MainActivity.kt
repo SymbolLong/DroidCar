@@ -1266,6 +1266,7 @@ class MainActivity : AppCompatActivity() {
             displayFlipVertical = flipVertical
             runOnUiThread {
                 updateResolutionOverlay()
+                detail.clear()
                 applyRotation(rotation, flipHorizontal, flipVertical)
                 initializeDecoderForCurrentSurface()
             }
@@ -1546,6 +1547,7 @@ class MainActivity : AppCompatActivity() {
 
                     runOnUiThread {
                         updateResolutionOverlay()
+                        detail.clear()
                         applyRotation(rotation, flipHorizontal, flipVertical)
                         initializeDecoderForCurrentSurface()
                     }
@@ -1642,12 +1644,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val detail = ZoomOverlay()
     private val viewport = VideoViewport()
     private var localGesture = false
     private var ignoreUntilLift = false
     private var dragCandidate = false
 
     private fun resetZoom() {
+        detail.clear()
         viewport.reset()
         updateViewport()
     }
@@ -1696,10 +1700,24 @@ class MainActivity : AppCompatActivity() {
             } else {
                 streamClient?.sendTouch(0f, 0f, 2, 2)
             }
+            detail.clear()
             localGesture = true
         }
         // Consume the remaining finger too, until a fresh DOWN starts a new gesture.
         if (!localGesture) return false
+        if (action == MotionEvent.ACTION_UP && viewport.scale > 1.03f && view.width > 0 && view.height > 0) {
+            streamClient?.let {
+                detail.schedule(
+                    binding.videoTouch,
+                    it,
+                    displayWidth,
+                    displayHeight,
+                    displayFlipHorizontal,
+                    displayFlipVertical,
+                    viewport.region(view.width, view.height, displayFlipHorizontal, displayFlipVertical),
+                )
+            }
+        }
         if (event.pointerCount > 2) {
             ignoreUntilLift = true
             return true
@@ -1819,6 +1837,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        detail.clear()
         super.onDestroy()
         guideRingAnimator?.cancel()
         guideRingAnimator = null

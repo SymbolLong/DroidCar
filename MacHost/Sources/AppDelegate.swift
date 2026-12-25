@@ -716,6 +716,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 Task { @MainActor in
                     self.deferredStartCaptureTask?.cancel()
                     self.deferredStartCaptureTask = nil
+                    self.screenCapture?.stopZoom()
                     self.settings.clientConnected = false
                     self.settings.detectedTabletResolution = nil
                     self.lastDetectedTabletSize = nil
@@ -742,6 +743,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                         self.settings.currentBitrate = 0
                     }
                 }
+            }
+
+            streamingServer?.onZoom = { [weak self] region, send in
+                self?.screenCapture?.updateZoom(region, send: send)
             }
 
             streamingServer?.onTouchEvent = { [weak self] x, y, action, pointerCount, x2, y2 in
@@ -819,6 +824,21 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 userInfo: [NSLocalizedDescriptionKey: "虚拟显示器创建失败（未获取到显示器 ID）。"]
             )
         }
+        if settings.hiDPI {
+            let size = settings.resolutionSize
+            func matches(_ mode: CGDisplayMode) -> Bool {
+                mode.width == size.width && mode.height == size.height &&
+                mode.pixelWidth == 2 * size.width && mode.pixelHeight == 2 * size.height
+            }
+            if let mode = CGDisplayCopyDisplayMode(displayID), !matches(mode),
+               let modes = CGDisplayCopyAllDisplayModes(displayID, nil) as? [CGDisplayMode],
+               let retina = modes.first(where: matches) {
+                _ = CGDisplaySetDisplayMode(displayID, retina, nil)
+            }
+            if let mode = CGDisplayCopyDisplayMode(displayID) {
+                debugLog("Desktop \(mode.width)x\(mode.height), backing \(mode.pixelWidth)x\(mode.pixelHeight)")
+            }
+        }
         let capture = try await ScreenCapture()
         capture.onCaptureMethodChanged = { [weak self] method in
             guard let self = self else { return }
@@ -878,6 +898,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func prepareProfile(key: String?, name: String) async {
         guard let server = streamingServer else { return }
         defer { server.resumeProtocolStartup() }
+        screenCapture?.stopZoom()
 
         // Flush whatever the current settings belong to (the last tablet, or
         // one that never disconnected cleanly) before they are replaced.
@@ -904,13 +925,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             settings.detectedTabletResolution = nil
         }
 
+        var supersample = false
         var target = stored?.settings ?? current
         if target.autoMatchResolution,
            let detected,
            let rec = DisplayAutoConfig.recommended(panelWidth: detected.width, panelHeight: detected.height) {
             target.resolution = rec.resolution
-            target.hiDPI = rec.hiDPI
-            debugLog("Auto-matched resolution for \(displayName): \(rec.summaryText)")
+            supersample = server.supportsZoom && rec.canSupersample
+            target.hiDPI = rec.hiDPI || supersample
+            debugLog("Auto-matched resolution for \(displayName): \(target.resolution), HiDPI=\(target.hiDPI)")
         }
 
         if let key {
@@ -931,7 +954,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             debugLog("Profile \(displayName): rebuilding display for \(target.resolution) (hiDPI=\(target.hiDPI)) @ \(target.refreshRate)Hz")
             lastAppliedRefreshRate = settings.effectiveRefreshRate
             do {
-                try await rebuildDisplay(for: server)
+                try await rebuildDisplay(for: server, supersample: supersample)
             } catch {
                 debugLog("❌ Profile switch failed: \(error) — stopping server")
                 stopServer()
@@ -955,16 +978,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
               let rec = DisplayAutoConfig.recommended(panelWidth: detected.width, panelHeight: detected.height) else {
             return
         }
-        guard settings.resolution != rec.resolution || settings.hiDPI != rec.hiDPI else { return }
+        let retina = rec.hiDPI || (server.supportsZoom && rec.canSupersample)
+        guard settings.resolution != rec.resolution || settings.hiDPI != retina else { return }
 
-        debugLog("Re-enabling auto resolution: switching to \(rec.summaryText)")
+        debugLog("Re-enabling auto resolution: switching to \(rec.resolution), HiDPI=\(retina)")
         isSwitchingProfile = true
         defer { isSwitchingProfile = false }
         settings.resolution = rec.resolution
-        settings.hiDPI = rec.hiDPI
+        settings.hiDPI = retina
         syncCurrentProfile()
         do {
-            try await rebuildDisplay(for: server)
+            try await rebuildDisplay(for: server, supersample: retina && !rec.hiDPI)
             let codec: StreamCodec = server.clientIsAvcOnlyForDisplay ? .h264 : .hevc
             screenCapture?.negotiate(
                 codec: codec,
@@ -991,6 +1015,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// Swap the virtual display and capture for ones built from the current
     /// settings while `server` and its client stay up.
     @MainActor
+    private func rebuildDisplay(for server: StreamingServer, supersample: Bool) async throws {
+        do {
+            try await rebuildDisplay(for: server)
+        } catch {
+            guard supersample, streamingServer === server else { throw error }
+            debugLog("HiDPI unavailable, retrying native desktop: \(error)")
+            settings.hiDPI = false
+            syncCurrentProfile()
+            try await rebuildDisplay(for: server)
+        }
+    }
+
+    @MainActor
     private func rebuildDisplay(for server: StreamingServer) async throws {
         guard let manager = virtualDisplayManager else { return }
         screenCapture?.stopStreaming()
@@ -1003,6 +1040,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         guard streamingServer === server else { return }
         screenCapture = capture
         configureDisplayGeometry(on: server, for: manager)
+        capture.negotiate(codec: server.clientIsAvcOnlyForDisplay ? .h264 : .hevc,
+                          clientLimit: server.clientDecodeLimits,
+                          clientLimitTable: server.clientDecodeLimitTable)
         startStreaming(to: server)
     }
 

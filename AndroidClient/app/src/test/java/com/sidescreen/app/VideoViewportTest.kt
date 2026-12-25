@@ -4,6 +4,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class VideoViewportTest {
+    @Test
+    fun visibleRegionAccountsForMirroring() {
+        viewport.begin(250f, 375f, 100f)
+        viewport.move(250f, 375f, 200f, 1000, 500)
+        assertEquals(ViewportRegion(0.125f, 0.375f, 0.5f), viewport.region(1000, 500, false, false))
+        assertEquals(ViewportRegion(0.375f, 0.125f, 0.5f), viewport.region(1000, 500, true, true))
+    }
+
     private val viewport = VideoViewport()
 
     @Test

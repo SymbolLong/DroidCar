@@ -40,6 +40,10 @@ private enum WireMessage {
     /// BEFORE type 8, so the host knows which profile to apply before the
     /// display config goes out.
     static let clientIdentity: UInt8 = 18
+    // One-byte capability / acknowledgement. Old hosts skip the single byte.
+    static let zoomSupport: UInt8 = 19
+    static let zoomRequest: UInt8 = 20
+    static let zoomFrame: UInt8 = 21
 }
 
 private extension String {
@@ -176,6 +180,9 @@ class StreamingServer {
     private let port: UInt16
     private var listener: NWListener?
     private var connection: NWConnection?
+    private(set) var supportsZoom = false
+    private var zoomID: UInt32 = 0
+    var onZoom: ((ZoomRegion?, @escaping (Data, Bool) -> Void) -> Void)?
     var onClientConnected: (() -> Void)?
     var onClientDisconnected: (() -> Void)?
     /// Fired once per connection during protocol startup, BEFORE the display
@@ -419,6 +426,8 @@ class StreamingServer {
             oldConnection.cancel()
         }
 
+        supportsZoom = false
+        zoomID = 0
         connectionReady = false
         clientSupportsFrameMetadata = false
         clientIsAvcOnly = false
@@ -513,6 +522,9 @@ class StreamingServer {
         // encoder AND updates displayWidth/Height (clamped for H.264) so the
         // display config below carries decoder-safe dimensions.
         onCodecNegotiated?(codec)
+        if supportsZoom {
+            conn.send(content: Data([WireMessage.zoomSupport]), completion: .contentProcessed { _ in })
+        }
 
         debugLog("Client connected - sending display config first")
         sendDisplaySize()
@@ -772,6 +784,45 @@ class StreamingServer {
     private func processInputBuffer(connection: NWConnection) {
         while let msgType = inputBuffer.first {
             switch msgType {
+            case WireMessage.zoomSupport:
+                consumeInputBytes(1)
+                if !startupPrepared { supportsZoom = true }
+
+            case WireMessage.zoomRequest:
+                guard inputBuffer.count >= 17 else { return }
+                let region = ZoomRegion.parse(Data(inputBuffer.dropFirst().prefix(16)))
+                consumeInputBytes(17)
+                guard supportsZoom, connectionReady, self.connection === connection else { continue }
+                zoomID = region?.id ?? 0
+                let id = zoomID
+                DispatchQueue.main.async { [weak self, weak connection] in
+                    guard let self, let connection, self.connection === connection else { return }
+                    let slots = DispatchSemaphore(value: 3)
+                    self.onZoom?(region) { [weak self, weak connection] data, key in
+                        guard let self else { return }
+                        self.networkQueue.async { [weak self, weak connection] in
+                            guard let self, let connection, self.connection === connection,
+                                  self.zoomID == id, self.isReadyForFrames else { return }
+                            // Stop the optional stream on congestion. Dropping arbitrary
+                            // P frames would corrupt the crop until the next IDR.
+                            guard slots.wait(timeout: .now()) == .success else {
+                                self.zoomID = 0
+                                DispatchQueue.main.async { [weak self] in
+                                    guard let self, self.connection === connection, self.zoomID == 0 else { return }
+                                    self.onZoom?(nil) { _, _ in }
+                                }
+                                return
+                            }
+                            var packet = Data([WireMessage.zoomFrame])
+                            withUnsafeBytes(of: id.bigEndian) { packet.append(contentsOf: $0) }
+                            packet.append(key ? 1 : 0)
+                            self.appendFrameSize(data.count, to: &packet)
+                            packet.append(data)
+                            connection.send(content: packet, completion: .contentProcessed { _ in slots.signal() })
+                        }
+                    }
+                }
+
             case WireMessage.touchEvent:
                 // Touch event: 1 type + 1 pointerCount + N*(4x+4y) + 4 action.
                 // 1 finger: 14 bytes, 2 fingers: 22 bytes.

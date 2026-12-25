@@ -1,5 +1,7 @@
 package com.sidescreen.app
 
+internal data class ViewportRegion(val x: Float, val y: Float, val span: Float)
+
 /** Pixel coordinates relative to the unscaled, full-screen touch layer. */
 internal class VideoViewport {
     var scale = 1f
@@ -12,6 +14,22 @@ internal class VideoViewport {
     private var focusX = 0f
     private var focusY = 0f
     private var span = 0f
+
+    fun region(
+        width: Int,
+        height: Int,
+        flipX: Boolean,
+        flipY: Boolean,
+    ): ViewportRegion {
+        val extent = 1f / scale
+        val limit = 1f - extent
+
+        fun origin(
+            value: Float,
+            flip: Boolean,
+        ) = (if (flip) limit - value else value).coerceIn(0f, limit)
+        return ViewportRegion(origin(normalizedX(0f, width), flipX), origin(normalizedY(0f, height), flipY), extent)
+    }
 
     fun reset() {
         scale = 1f

@@ -88,9 +88,6 @@ class VideoDecoder(
     }
 
     private fun setupDecoder() {
-        decoderThread = HandlerThread("DecoderThread", Process.THREAD_PRIORITY_DISPLAY).also { it.start() }
-        decoderHandler = Handler(decoderThread!!.looper)
-
         // Find a decoder that supports our resolution (prefer HW, fallback to SW)
         val decoderName = findBestDecoder(currentWidth, currentHeight)
         diagLog("setupDecoder: ${currentWidth}x$currentHeight, decoder=$decoderName")
@@ -102,6 +99,8 @@ class VideoDecoder(
                 MediaCodec.createDecoderByType(mime)
             }
 
+        decoderThread = HandlerThread("DecoderThread", Process.THREAD_PRIORITY_DISPLAY).also { it.start() }
+        decoderHandler = Handler(decoderThread!!.looper)
         val callback =
             object : MediaCodec.Callback() {
                 override fun onInputBufferAvailable(
@@ -540,16 +539,14 @@ class VideoDecoder(
 
     fun release() {
         isRunning = false
-        try {
-            availableInputBuffers.clear()
-            decoder?.stop()
-            decoder?.release()
-            decoder = null
-            decoderThread?.quitSafely()
-            decoderThread = null
-            decoderHandler = null
-        } catch (_: Exception) {
-        }
+        availableInputBuffers.clear()
+        val codec = decoder
+        decoder = null
+        runCatching { codec?.stop() }
+        runCatching { codec?.release() }
+        decoderThread?.quitSafely()
+        decoderThread = null
+        decoderHandler = null
     }
 
     companion object {

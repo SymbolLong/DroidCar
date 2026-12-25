@@ -83,7 +83,7 @@
     <string name="guide_step2_title">第二步：选择 USB 或无线局域网连接</string>
     <string name="guide_step2_desc">• USB 有线（最低延迟）：开启平板「开发者选项 → USB 调试」并用数据线连接 Mac，待检查项全部变绿后点击「连接」。\n• Wi‑Fi 局域网：将 Mac 与平板连至同一局域网 Wi‑Fi，切换至「Wi‑Fi」，扫描 Mac 端二维码或输入 8 位配对码。</string>
     <string name="guide_step3_title">第三步：副屏调节与触控操作</string>
-    <string name="guide_step3_desc">• 双指张开放大（最高 4 倍），捏合缩小。放大后双指一起拖动可平移画面，按一次返回键或使用返回手势还原全屏。\n• 单指点按、滑动或长按拖动，直接操作 Mac。\n• 分辨率默认自动匹配，也可在 Mac「显示」页调整分辨率和 HiDPI。\n• 点角落的 ⚙ 调整浮层或断开连接。若已隐藏图标，在原始大小下使用返回手势可临时唤出。</string>
+    <string name="guide_step3_desc">• 双指张开放大（最高 4 倍），捏合缩小。双指拖动平移，返回还原全屏。支持高清缩放时，松手后画面自动变清晰，读小字建议放大 2 倍。\n• 单指点按、滑动或长按拖动，直接操作 Mac。\n• 分辨率默认自动匹配，也可在 Mac「显示」页调整分辨率和 HiDPI。\n• 点角落的 ⚙ 调整浮层或断开连接。若已隐藏图标，在原始大小下使用返回手势可临时唤出。</string>
     <string name="guide_footer_note">纯局域网安全运行 · 无广告 · 无收费 · 无限制</string>
 
     <!-- QR Scanner -->

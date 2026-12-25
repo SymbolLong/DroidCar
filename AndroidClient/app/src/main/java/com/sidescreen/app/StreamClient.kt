@@ -35,7 +35,36 @@ class StreamClient(
     private var socket: Socket? = null
     private var inputStream: DataInputStream? = null
     private var outputStream: java.io.DataOutputStream? = null
+
+    @Volatile
     private var isConnected = false
+
+    @Volatile
+    var zoomSupported = false
+        private set
+
+    @Volatile
+    var onZoomFrame: ((Int, ByteArray, Int, Boolean) -> Unit)? = null
+
+    internal fun requestZoom(
+        id: Int,
+        region: ViewportRegion? = null,
+    ) {
+        if (!zoomSupported || !isConnected) return
+        val packet =
+            java.nio.ByteBuffer.allocate(17)
+                .put(MESSAGE_ZOOM_REQUEST.toByte()).putInt(id)
+                .putFloat(region?.x ?: 0f).putFloat(region?.y ?: 0f).putFloat(region?.span ?: 0f)
+        val out = outputStream ?: return
+        touchScope.launch {
+            try {
+                out.write(packet.array())
+                out.flush()
+            } catch (e: IOException) {
+                diagLog("Zoom request failed: " + e.message)
+            }
+        }
+    }
 
     // Callback includes actual frame size (may differ from buffer.size due to pooling),
     // receive timestamp, and whether the frame can restart HEVC decoding.
@@ -487,6 +516,7 @@ class StreamClient(
 
     private fun advertiseDesktopGeometrySupport() {
         outputStream?.let { out ->
+            out.writeByte(MESSAGE_ZOOM_SUPPORT)
             out.writeByte(MESSAGE_CLIENT_SUPPORTS_DESKTOP_GEOMETRY)
             out.flush()
             diagLog("Advertised desktop-geometry support")
@@ -594,6 +624,18 @@ class StreamClient(
                     val type = input.readByte()
 
                     when (type.toInt()) {
+                        MESSAGE_ZOOM_SUPPORT -> zoomSupported = true
+                        MESSAGE_ZOOM_FRAME -> {
+                            val id = input.readInt()
+                            val key = input.readBoolean()
+                            val size = input.readInt()
+                            if (size !in 1..MAX_FRAME_SIZE) throw IOException("Invalid zoom frame size")
+                            val data = acquireBuffer(size)
+                            input.readFully(data, 0, size)
+                            val handler = onZoomFrame
+                            if (handler == null) releaseBuffer(data) else handler(id, data, size, key)
+                        }
+
                         MESSAGE_VIDEO_FRAME -> {
                             receiveVideoFrame(input, hasMetadata = false)
                         }
@@ -838,6 +880,7 @@ class StreamClient(
 
     fun disconnect() {
         isConnected = false
+        zoomSupported = false
         cleanup()
         onConnectionStatus?.invoke(false)
         Log.d(TAG, "Disconnected")
@@ -881,6 +924,9 @@ class StreamClient(
 
         private const val KEYFRAME_REQUEST_INTERVAL_NS = 500_000_000L
         private const val KEYFRAME_STALE_INTERVAL_NS = 1_500_000_000L
+        private const val MESSAGE_ZOOM_SUPPORT = 19
+        private const val MESSAGE_ZOOM_REQUEST = 20
+        private const val MESSAGE_ZOOM_FRAME = 21
         private const val MESSAGE_VIDEO_FRAME = 0
         private const val MESSAGE_VIDEO_FRAME_WITH_METADATA = 6
         private const val MESSAGE_KEYFRAME_REQUEST = 7

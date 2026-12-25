@@ -24,6 +24,29 @@ private class StreamDelegate: NSObject, SCStreamDelegate {
 // MARK: - ScreenCapture
 
 class ScreenCapture {
+    private var zoomCapture: ZoomCapture?
+
+    func stopZoom() {
+        zoomCapture?.stop()
+        zoomCapture = nil
+    }
+
+    func updateZoom(_ region: ZoomRegion?, send: @escaping (Data, Bool) -> Void) {
+        stopZoom()
+        guard let region, let display, let id = virtualDisplayID, isStreaming else { return }
+        let size = encodeSize(for: codec)
+        guard displayWidth > size.width || displayHeight > size.height else { return }
+        let rect = region.rect(in: CGDisplayBounds(id).size)
+        let fps = min(refreshRate, 60)
+        let detail = ZoomCapture(width: size.width, height: size.height, codec: codec,
+                                 fps: fps, bitrate: currentBitrateMbps)
+        do {
+            try detail.start(display: display, rect: rect, width: size.width, height: size.height,
+                             fps: fps, send: send)
+            zoomCapture = detail
+        } catch { debugLog("Cannot start zoom: \(error)") }
+    }
+
     private var stream: SCStream?
     private var streamOutput: StreamOutput?
     private var streamDelegate: StreamDelegate?
@@ -225,6 +248,7 @@ class ScreenCapture {
     }
 
     deinit {
+        stopZoom()
         // Defensive: stopStreaming() already unregisters and releases, but make
         // sure a dropped instance never leaves observer tokens behind or keeps
         // holding the display-sleep assertion for the rest of the process.
@@ -519,6 +543,7 @@ class ScreenCapture {
     /// Pause capture & tear down the hardware encoder while no tablet is
     /// connected, keeping the virtual display and setup ready for fast resume.
     func pauseStreaming() {
+        stopZoom()
         guard isStreaming else { return }
         debugLog("No active client — pausing capture and releasing VideoToolbox encoder for idle standby")
         isStreaming = false
@@ -870,6 +895,7 @@ class ScreenCapture {
     // MARK: - Stop streaming
 
     func stopStreaming() {
+        stopZoom()
         // Invalidate any in-flight restart (incl. the delayed wake restart) so
         // it cannot resurrect capture after this stop.
         isStreaming = false
