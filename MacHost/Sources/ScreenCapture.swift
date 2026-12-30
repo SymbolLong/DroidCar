@@ -867,9 +867,23 @@ class ScreenCapture {
         clientDecodeLimit = clientLimit
         clientDecodeLimitTable = clientLimitTable
 
-        guard encoder != nil else { return }  // not streaming yet; startStreaming will pick both up
-
         let sizeAfter = encodeSize(for: newCodec)
+        guard encoder != nil else {
+            // If an idle SCStream was pre-built at the old backing size (e.g. 3840x2400
+            // HiDPI) before the client reported its decode limit, drop it so
+            // startStreaming() recreates SCStream at the negotiated encode size.
+            if sizeBefore != sizeAfter, stream != nil {
+                let budget = CodecLimits.budget(limit: clientLimit, table: clientLimitTable, forFps: refreshRate)
+                let limitDesc = budget.map { "\($0.width)x\($0.height) at \(refreshRate) fps" } ?? "none"
+                debugLog("Encode size \(sizeBefore.width)x\(sizeBefore.height) -> \(sizeAfter.width)x\(sizeAfter.height) (client decoder limit: \(limitDesc)) — clearing idle stream")
+                streamOutput?.onFrameReceived = nil
+                stream = nil
+                streamOutput = nil
+                streamDelegate = nil
+            }
+            return
+        }
+
         guard codecChanged || sizeBefore != sizeAfter else { return }
         if sizeBefore != sizeAfter {
             let budget = CodecLimits.budget(limit: clientLimit, table: clientLimitTable, forFps: refreshRate)

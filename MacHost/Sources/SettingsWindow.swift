@@ -2106,10 +2106,10 @@ struct WirelessSection: View {
                             .interpolation(.none)
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 180, height: 180)
-                            .padding(8)
+                            .frame(width: 216, height: 216)
+                            .padding(16)
                             .background(Color.white)
-                            .cornerRadius(8)
+                            .cornerRadius(10)
                     } else {
                         Text("正在生成二维码…").foregroundColor(.secondary)
                     }
@@ -2237,7 +2237,7 @@ struct WirelessSection: View {
         let url = PairingURL.build(host: host, port: settings.port, token: token, name: name, altHosts: [])
         guard url != qrURL || qrImage == nil else { return }
         qrURL = url
-        qrImage = QRRenderer.render(url: url, size: 180)
+        qrImage = QRRenderer.render(url: url, size: 216)
     }
 
     private func refreshPaired() {

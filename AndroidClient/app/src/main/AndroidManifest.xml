@@ -32,8 +32,9 @@
 
         <activity
             android:name=".QRScannerActivity"
+            android:configChanges="orientation|screenSize|screenLayout"
             android:exported="false"
-            android:screenOrientation="portrait" />
+            android:screenOrientation="fullUser" />
     </application>
 
 </manifest>

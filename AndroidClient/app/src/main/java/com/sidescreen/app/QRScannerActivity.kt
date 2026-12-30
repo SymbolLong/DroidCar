@@ -1,32 +1,34 @@
 package com.sidescreen.app
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
+import android.util.Size
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.BinaryBitmap
-import com.google.zxing.DecodeHintType
-import com.google.zxing.MultiFormatReader
-import com.google.zxing.NotFoundException
-import com.google.zxing.PlanarYUVLuminanceSource
-import com.google.zxing.common.HybridBinarizer
-import java.util.EnumMap
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Pure-offline QR scanner powered by CameraX + open-source ZXing core.
@@ -34,23 +36,34 @@ import java.util.concurrent.Executors
  */
 class QRScannerActivity : AppCompatActivity() {
     private val analysisExecutor = Executors.newSingleThreadExecutor()
-    private val reader =
-        MultiFormatReader().apply {
-            val hints = EnumMap<DecodeHintType, Any>(DecodeHintType::class.java)
-            hints[DecodeHintType.POSSIBLE_FORMATS] = listOf(BarcodeFormat.QR_CODE)
-            hints[DecodeHintType.TRY_HARDER] = true
-            setHints(hints)
-        }
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val frameDecoder = QrFrameDecoder()
+    private var luminanceBuffer = ByteArray(0)
+    private var rowBuffer = ByteArray(0)
+    private var boundCamera: Camera? = null
 
     @Volatile
     private var alreadyDelivered = false
     private var lastInvalidToastMs = 0L
+
+    private val periodicCenterFocus =
+        object : Runnable {
+            override fun run() {
+                if (alreadyDelivered || isFinishing || isDestroyed) return
+                val previewView = findViewById<PreviewView>(R.id.preview)
+                if (previewView.width > 0 && previewView.height > 0) {
+                    focusAt(previewView, previewView.width / 2f, previewView.height / 2f)
+                }
+                mainHandler.postDelayed(this, AUTO_FOCUS_INTERVAL_MS)
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_qr_scanner)
         enableFullscreenMode()
         findViewById<Button>(R.id.cancelButton).setOnClickListener { finishCanceled() }
+        setupTapToFocus()
         startCamera()
     }
 
@@ -75,7 +88,34 @@ class QRScannerActivity : AppCompatActivity() {
         }
     }
 
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setupTapToFocus() {
+        val previewView = findViewById<PreviewView>(R.id.preview)
+        previewView.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+                focusAt(previewView, event.x, event.y)
+            }
+            true
+        }
+    }
+
+    private fun focusAt(
+        previewView: PreviewView,
+        x: Float,
+        y: Float,
+    ) {
+        val camera = boundCamera ?: return
+        val point = previewView.meteringPointFactory.createPoint(x, y)
+        val action =
+            FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
+                .setAutoCancelDuration(3, TimeUnit.SECONDS)
+                .build()
+        camera.cameraControl.startFocusAndMetering(action)
+    }
+
     override fun onDestroy() {
+        mainHandler.removeCallbacks(periodicCenterFocus)
+        boundCamera = null
         super.onDestroy()
         analysisExecutor.shutdown()
     }
@@ -90,13 +130,34 @@ class QRScannerActivity : AppCompatActivity() {
                     Preview.Builder().build().also {
                         it.setSurfaceProvider(previewView.surfaceProvider)
                     }
+                // Request >=720p analysis frames instead of CameraX's 640x480 default so
+                // dense pairing QR codes keep enough pixels per module on tablet cameras.
+                val resolutionSelector =
+                    ResolutionSelector.Builder()
+                        .setResolutionStrategy(
+                            ResolutionStrategy(
+                                PREFERRED_ANALYSIS_SIZE,
+                                ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
+                            ),
+                        )
+                        .build()
                 val analyzer =
                     ImageAnalysis.Builder()
+                        .setResolutionSelector(resolutionSelector)
+                        .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                         .build()
                 analyzer.setAnalyzer(analysisExecutor, this::analyze)
                 provider.unbindAll()
-                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analyzer)
+                boundCamera =
+                    provider.bindToLifecycle(
+                        this,
+                        CameraSelector.DEFAULT_BACK_CAMERA,
+                        preview,
+                        analyzer,
+                    )
+                mainHandler.removeCallbacks(periodicCenterFocus)
+                mainHandler.postDelayed(periodicCenterFocus, INITIAL_FOCUS_DELAY_MS)
             } catch (e: Exception) {
                 Log.e(TAG, "Camera bind failed", e)
                 Toast.makeText(this, getString(R.string.qr_camera_unavailable), Toast.LENGTH_LONG).show()
@@ -115,16 +176,7 @@ class QRScannerActivity : AppCompatActivity() {
             val width = proxy.width
             val height = proxy.height
             val yBytes = extractLuminance(yPlane.buffer, width, height, yPlane.rowStride, yPlane.pixelStride)
-            val source = PlanarYUVLuminanceSource(yBytes, width, height, 0, 0, width, height, false)
-            val bitmap = BinaryBitmap(HybridBinarizer(source))
-            val raw =
-                try {
-                    reader.decodeWithState(bitmap).text
-                } catch (_: NotFoundException) {
-                    null
-                } finally {
-                    reader.reset()
-                }
+            val raw = frameDecoder.decode(yBytes, width, height)
 
             if (raw != null && raw.startsWith("sidescreen://") && !alreadyDelivered) {
                 val parsed = PairingURL.parse(raw)
@@ -138,6 +190,7 @@ class QRScannerActivity : AppCompatActivity() {
                     }
                 } else {
                     alreadyDelivered = true
+                    mainHandler.removeCallbacks(periodicCenterFocus)
                     runOnUiThread {
                         setResult(RESULT_OK, Intent().putExtra(EXTRA_URL, raw))
                         finish()
@@ -158,14 +211,21 @@ class QRScannerActivity : AppCompatActivity() {
         rowStride: Int,
         pixelStride: Int,
     ): ByteArray {
-        val out = ByteArray(width * height)
+        val size = width * height
+        if (luminanceBuffer.size != size) {
+            luminanceBuffer = ByteArray(size)
+        }
+        val out = luminanceBuffer
         val duplicate = buffer.duplicate()
         duplicate.rewind()
         if (pixelStride == 1 && rowStride == width) {
-            duplicate.get(out, 0, out.size)
+            duplicate.get(out, 0, size)
             return out
         }
-        val rowBuf = ByteArray(rowStride)
+        if (rowBuffer.size < rowStride) {
+            rowBuffer = ByteArray(rowStride)
+        }
+        val rowBuf = rowBuffer
         for (y in 0 until height) {
             val remaining = duplicate.remaining()
             if (remaining <= 0) break
@@ -193,6 +253,9 @@ class QRScannerActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "QRScanner"
+        private const val INITIAL_FOCUS_DELAY_MS = 350L
+        private const val AUTO_FOCUS_INTERVAL_MS = 2500L
+        private val PREFERRED_ANALYSIS_SIZE = Size(1280, 720)
         const val EXTRA_URL = "qr_url"
     }
 }

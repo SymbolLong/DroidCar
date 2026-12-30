@@ -87,7 +87,7 @@
     <string name="guide_footer_note">纯局域网安全运行 · 无广告 · 无收费 · 无限制</string>
 
     <!-- QR Scanner -->
-    <string name="qr_aim_hint">请将相机对准 Mac 屏幕上的配对二维码</string>
+    <string name="qr_aim_hint">请将相机对准 Mac 屏幕上的配对二维码（点击画面可对焦）</string>
     <string name="qr_camera_unavailable">当前设备无法启用相机，请使用手动输入配对码或 USB 模式</string>
     <string name="qr_invalid_code">无效二维码：请扫描安航局域网配对二维码</string>
 
